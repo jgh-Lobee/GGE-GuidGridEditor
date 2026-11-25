@@ -1,0 +1,66 @@
+#pragma once
+
+#include <glm/glm.hpp>
+#include <string>
+#include <vector>
+#include <cstdint>
+
+enum class LayerKind {
+	Tile,
+	Object
+};
+
+struct AssetRef {
+	std::string guid;
+	int64_t localId = 0;
+};
+
+struct GridSetting {
+	glm::vec3 cellSize{ 1, 1, 0 };
+	glm::vec3 cellGap{ 0, 0, 0 };
+	
+	glm::vec2 Stride() const {
+		return glm::vec2(cellSize) + glm::vec2(cellGap);
+	}
+
+	glm::ivec2 WorldToCell(glm::vec2 world) const {
+		glm::vec2 half = glm::vec2(cellGap) * 0.5f;
+		return glm::ivec2(glm::floor((world + half) / Stride()));
+	}
+
+	glm::vec2 CellCenter(glm::ivec2 c) const {
+		return glm::vec2(c) * Stride() + glm::vec2(cellSize) * 0.5f;
+	}
+
+};
+
+struct Layer {
+	std::string id;
+	LayerKind kind = LayerKind::Tile;
+	AssetRef asset;
+	glm::ivec2 footprint{ 0 };
+	std::vector<glm::ivec2> cells;
+
+	// Editor Only
+	bool visible = true;
+	glm::vec4 color = { 0.3f, 0.6f, 1.f, 1.f };
+};
+
+struct GridMap {
+	int format = 1;
+	GridSetting grid;
+	glm::vec2 pivot{ 0 };
+	std::vector<Layer> layers;
+};
+
+inline bool operator==(const AssetRef& a, const AssetRef& b) {
+	return a.guid == b.guid && a.localId == b.localId;
+}
+
+inline int FindLayer(const GridMap& map, const AssetRef& asset) {
+	for (int i = 0; i < (int)map.layers.size(); ++i) {
+		if (map.layers[i].asset == asset) return i;
+	}
+
+	return -1;
+}

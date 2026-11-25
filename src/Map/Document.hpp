@@ -1,0 +1,73 @@
+#pragma once
+
+#include "GridMap.hpp"
+#include "Catalog.hpp"
+
+#include <filesystem>
+#include <vector>
+#include <glm/glm.hpp>
+#include <nlohmann/json.hpp>
+
+struct OverlapWarning {
+	std::string text;
+	std::optional<glm::ivec2> cell;
+	int layer_1, layer_2;
+};
+
+struct Document {
+	static constexpr int MAX_EDIT_STACK_COUNT = 100;
+
+	int catalogVersion = 0;
+
+	GridMap map;
+	Catalog catalog;
+	std::filesystem::path path; // if this empty, this map is not saved yet
+	nlohmann::ordered_json source;
+
+	std::vector<std::vector<Layer>> undoStack, redoStack;
+	std::optional<std::vector<Layer>> pending;
+	bool editChanged = false;
+	int savedDepth = 0;
+
+	bool dirty = false; // for saving
+	bool catalogLoaded = false;
+
+	std::vector<std::string> warnings;
+	std::vector<OverlapWarning> overlapWarnings;
+
+	void OpenFile(const std::filesystem::path& p);  
+
+	int AddLayer(const CatalogEntry& ce);
+
+	bool IsInSpanArea(glm::ivec2 c, glm::ivec2 span, glm::ivec2 pos) const;
+	bool Place (int layer, glm::ivec2 pos);
+	bool Erase(int layer, glm::ivec2 pos);
+	bool CanPlace(const Layer& l, glm::ivec2 pos) const;
+
+	void Save();
+	void SaveAs(const std::filesystem::path& p);
+
+	void BeginEdit();
+	void EndEdit();
+	bool Undo(int& layer);
+	bool Redo(int& layer);
+	bool CanUndo() const;
+	bool CanRedo() const;
+
+	void CheckOverlaps();
+
+private:
+	void LoadCatalog();
+
+	static uint64_t CellPacking(glm::ivec2 c) {
+		uint64_t x = static_cast<uint32_t>(c.x);
+		uint64_t y = static_cast<uint32_t>(c.y);
+		return (x << 32) | y;
+	}
+
+	struct OverlapInfo {
+		glm::ivec2 firstCell;
+		int count = 0;
+	};
+};
+

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "guid-grid-editor",
+  "version-string": "0.1.0",
+  "description": "GGE (GuidGridEditor): external grid editor for Unity 2D",
+  "license": "MIT",
+  "dependencies": [
+    "sdl3",
+    {
+      "name": "imgui",
+      "features": [ "docking-experimental", "sdl3-binding", "opengl3-binding" ]
+    },
+    {
+      "name": "glad",
+      "default-features": false,
+      "features": [ "gl-api-33", "loader" ]
+    },
+    "nlohmann-json",
+    "stb",
+    "nativefiledialog-extended",
+    "glm"
+  ]
+}

@@ -1,0 +1,39 @@
+#pragma once
+
+#include "Camera/Camera.hpp"
+#include "Input/input.hpp"
+#include "Map/GridMap.hpp"
+
+#include <imgui.h>
+#include <glm/glm.hpp>
+
+struct InfoPanel {
+	void Draw(int w, int h, const Camera& camera, const InputManager& inputmanager, const GridSetting& grid) {
+		glm::vec2 mouse = inputmanager.GetMousePosition();
+		glm::vec2 world = camera.ScreenToWorld(mouse, w, h);
+		glm::ivec2 cell = glm::ivec2(grid.WorldToCell(world));
+
+		glm::vec2 local = world - glm::vec2(cell) * grid.Stride();
+
+		bool isInGap = local.x > grid.cellSize.x || local.y > grid.cellSize.y;
+
+		if (ImGui::Begin("Info")) {
+			ImGui::Text("Mouse : %.0f, %.0f", mouse.x, mouse.y);
+			ImGui::Text("Window : %d, %d", w, h);
+
+			ImGui::Separator();
+
+			ImGui::Text("World : %.3f, %.3f", world.x, world.y);
+			ImGui::Text("Cell : %d, %d", cell.x, cell.y);
+			ImGui::Text("Is In Gap : %s", isInGap ? "yes" : "no");
+
+			ImGui::Separator();
+
+			ImGui::Text("Zoom : %.2f px/unit", camera.zoom);
+			ImGui::Text("Offset : %.3f, %.3f", camera.offset.x, camera.offset.y);
+			ImGui::Text("FPS : %.0f", ImGui::GetIO().Framerate);
+		}
+
+		ImGui::End();
+	}
+};

@@ -1,0 +1,337 @@
+#include <SDL3/SDL_main.h>
+#include <glad/glad.h>
+
+#include <memory>
+#include <iostream>
+
+#include "Window/MainWindow.h"
+
+#include "IO/NFDGuard.hpp"
+#include "IO/FileDialog.hpp"
+#include "IO/GridMapIO.hpp"
+
+#include "Camera/Camera.hpp"
+
+#include "Render/GridRenderer/GridRenderer.h"
+#include "Render/CellRenderer/CellRenderer.hpp"
+#include "Render/TextureCache.hpp"
+
+#include "Input/input.hpp"
+
+#include "GUI/ImGuiLayer.h"
+#include "GUI/InfoPanel.hpp"
+#include "GUI/LayerPanel.hpp"
+#include "GUI/MenuBar.hpp"
+#include "GUI/PalettePanel.hpp"
+#include "GUI/WarningPanel.hpp"
+#include "GUI/NewMapDialog.hpp"
+
+
+#include "Map/Document.hpp"
+#include "Map/Catalog.hpp"
+
+#include "Editor/EditorState.hpp"
+#include "Editor/PlaceTool.hpp"
+
+
+static float GetMonitorRefreshRate(SDL_Window* window) {
+	SDL_DisplayID id = window ? SDL_GetDisplayForWindow(window) : SDL_GetPrimaryDisplay();
+
+	const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(id);
+
+	if (mode && mode->refresh_rate > 0.f) {
+		return mode->refresh_rate;
+	}
+
+	return 60.f;
+}
+
+int ShowSavePrompt(SDL_Window* window, const char* message) {
+	const SDL_MessageBoxButtonData buttons[] = {
+		{ SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 2, "Cancel" },
+		{ 0, 1, "Don't Save" },
+		{ SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 0, "Save" },
+	};
+
+	std::string msg = std::string("You have unsaved changes. \nDo you want to save ") + message;
+
+	const SDL_MessageBoxData data = {
+		SDL_MESSAGEBOX_WARNING,
+		window,
+		"Unsaved Changes",
+		msg.c_str(),
+		SDL_arraysize(buttons),
+		buttons,
+		nullptr
+	};
+
+	int button = -1;
+
+	if (!SDL_ShowMessageBox(&data, &button)) {
+
+	}
+
+	return button;
+}
+
+bool ConfirmDiscardChanges(SDL_Window* window, Document& doc, const char* message) {
+	if (!doc.dirty) return true;
+
+	switch (ShowSavePrompt(window, message)) {
+		case 0:
+			try {
+				doc.Save();
+				return true;
+			}
+			catch (std::exception& e) {
+				SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save Failed", e.what(), window);
+				return false;
+			}
+		case 1:
+			return true;
+		default:
+			return false;
+	}
+}
+
+int main(int, char**) {
+	try {
+		Camera camera;
+
+		InputManager input;
+
+		InfoPanel infoPanel;
+		LayerPanel layerPanel;
+		PalettePanel palettePanel;
+		WarningPanel warningPanel;
+		NewMapDialog newDialog;
+			
+		NFDGuard nfd;
+
+		MenuAction menuAction;
+		MenuBar menuBar;
+
+		Document doc;
+		
+		EditorState editor;
+		PlaceTool placeTool;
+
+		std::unique_ptr<MainWindow> window = std::make_unique<MainWindow>();
+		std::unique_ptr<GridRenderer> grid = std::make_unique<GridRenderer>();
+		std::unique_ptr<CellRenderer> cell = std::make_unique<CellRenderer>();
+		std::unique_ptr<TextureCache> texture = std::make_unique<TextureCache>();
+		std::unique_ptr<ImGuiLayer> imgui = std::make_unique<ImGuiLayer>(window->GetSDLWindow(), window->GetSDLGLContext());
+
+		std::cout << "Running...\n";
+
+		bool hasDocument = false;
+
+		bool running = true;
+
+		int width, height;
+		int currentCatalogVerision = -1;
+
+		std::optional<std::filesystem::path> pendingOpen;
+		std::string title;
+
+
+#pragma region Running
+
+		const Uint64 frame = static_cast<Uint64>(1000000000.0 / GetMonitorRefreshRate(window->GetSDLWindow()));
+
+		while (running) {
+
+			Uint64 framestart = SDL_GetTicksNS();
+			
+			window->GetWindowPixelSize(width, height);
+
+#pragma region Input
+
+			SDL_Event event;
+			input.BeginFrame();
+
+			bool quitRequest = false;
+
+			while (SDL_PollEvent(&event)) {
+				imgui->ProcessEvent(event);
+
+				if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
+					quitRequest = true;
+					
+				}
+
+				if (event.type == SDL_EVENT_DROP_FILE && event.drop.data) {
+					pendingOpen = std::filesystem::path(reinterpret_cast<const char8_t*>(event.drop.data));
+				}
+
+				input.HandleInputEvents(event);
+			}
+
+#pragma endregion Input
+
+#pragma region Update
+
+			if (!imgui->WantMouse()) {
+				if (input.IsMousePressed(SDL_BUTTON_MIDDLE)) {
+					camera.Panning(input.GetMouseDelta());
+				}
+
+				if (input.GetWheel() != 0.f) {
+					camera.Zooming(input.GetMousePosition(), input.GetWheel(), width, height);
+				}
+
+			}
+			placeTool.Update(input, camera, width, height, imgui->WantMouse(), doc, editor);
+
+			if (menuAction.newfile&& ConfirmDiscardChanges(window->GetSDLWindow(), doc, "before creating a new file?")) {
+				newDialog.Open(doc.source);
+			}
+
+			if (newDialog.Create()) {
+				std::filesystem::path start = doc.path.empty() ? std::filesystem::path("NewGridMap.gridmap") : doc.path.parent_path() / "NewGridMap.gridmap";
+				if (auto p = FileDialog::SaveGridMapDialog(window->GetSDLWindow(), start)) {
+					try {
+						GridMapIO::SaveGridmap(*p, GridMap{}, GridMapIO::NewSource(newDialog.cellSize, newDialog.cellGap, newDialog.pivot));
+						doc.OpenFile(*p);
+						editor.selectedLayer = -1;
+						editor.selectedAsset = -1;
+						hasDocument = true;
+					}
+					catch (std::exception& e) {
+						SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "New Failed", e.what(), window->GetSDLWindow());
+					}
+				}
+
+			}
+
+			if (menuAction.exit) {
+				quitRequest = true;
+			}
+
+			if (quitRequest && ConfirmDiscardChanges(window->GetSDLWindow(), doc, "before exiting?")) {
+				running = false;
+			}
+			
+			if (menuAction.open) {
+				pendingOpen = FileDialog::OpenGridMapDialog(window->GetSDLWindow());
+			}
+
+			if (pendingOpen && !ConfirmDiscardChanges(window->GetSDLWindow(), doc, "before opening another file?")) {
+				pendingOpen.reset();
+			}
+
+			if (pendingOpen && pendingOpen->extension() != ".gridmap") {
+				SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Open Failed", "not a .gridmap file", window->GetSDLWindow());
+				pendingOpen.reset();
+			}
+
+			if (pendingOpen) {
+				try {
+					doc.OpenFile(*pendingOpen);
+					editor.selectedLayer = -1;
+					editor.selectedAsset = -1;
+				}
+				catch (const std::exception& e) {
+					SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Open Failed", e.what(), window->GetSDLWindow());
+				}
+
+				pendingOpen.reset();
+				hasDocument = true;
+			}
+
+			if (menuAction.save && !doc.path.empty()) {
+				try {
+					doc.Save();
+				}
+				catch (std::exception& e) {
+					SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save Failed", e.what(), window->GetSDLWindow());
+				}
+			}
+
+			if (menuAction.saveas && !doc.path.empty()) {
+				try {
+					if (auto p = FileDialog::SaveGridMapDialog(window->GetSDLWindow(), doc.path)) {
+						doc.SaveAs(*p);
+					}
+				}
+				catch (std::exception& e) {
+					SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save Failed", e.what(), window->GetSDLWindow());
+				}
+			}
+
+			if (menuAction.undo) {
+				doc.Undo(editor.selectedLayer);
+			}
+
+			if (menuAction.redo) {
+				doc.Redo(editor.selectedLayer);
+			}
+
+			std::string newtitle = "GuidGridEditor";
+
+			if (!doc.path.empty()) {
+				std::u8string name = doc.path.filename().u8string();
+				newtitle = (doc.dirty ? "*" : "") + std::string(reinterpret_cast<const char*>(name.c_str())) + " - GuidGridEditor";
+			}
+
+			if (title != newtitle) {
+				title = newtitle;
+
+				SDL_SetWindowTitle(window->GetSDLWindow(), title.c_str());
+			}
+			
+			auto preview = placeTool.Preview(input, camera, width, height, imgui->WantMouse(), doc, editor);
+
+			if (doc.catalogVersion != currentCatalogVerision) {
+				texture->Clear();
+				currentCatalogVerision = doc.catalogVersion;
+			}
+
+#pragma endregion Update
+
+#pragma region Render
+
+			glViewport(0, 0, width, height);
+			glClearColor(0.15f, 0.15f, 0.15f, 1.f);
+			glClear(GL_COLOR_BUFFER_BIT);
+
+			GridSetting shownGrid = newDialog.IsOpen() ? newDialog.Preview() : doc.map.grid;
+
+			grid->Draw(width, height, camera, shownGrid);
+
+			cell->Draw(width, height, editor.selectedLayer, camera, doc.map, doc.catalog, preview, *texture, editor.showThumbnails);
+
+			imgui->BeginFrame();
+
+			menuAction = menuBar.Draw(hasDocument, doc.CanUndo(), doc.CanRedo(), editor.showThumbnails);
+			ImGui::DockSpaceOverViewport(0, nullptr, ImGuiDockNodeFlags_PassthruCentralNode);
+			
+			infoPanel.Draw(width, height, camera, input, doc.map.grid);
+			layerPanel.Draw(doc.map, editor, doc.catalog);
+			palettePanel.Draw(doc.catalog, doc.map, editor, *texture);
+			warningPanel.Draw(doc, camera, editor);
+			newDialog.Draw();
+
+			imgui->DrawRender();
+
+
+#pragma endregion Render
+
+			window->Present();
+
+			Uint64 elapsed = SDL_GetTicksNS() - framestart;
+			if (elapsed < frame) SDL_DelayPrecise(frame - elapsed);
+		}
+
+#pragma endregion Running
+
+	}
+	catch (const std::exception& e) {
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "GGE", e.what(), nullptr);
+		return 1;
+	}
+
+	std::cout << "\nExit";
+
+	return 0;
+}
