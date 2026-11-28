@@ -43,6 +43,12 @@ struct MenuBar {
 					out.set((size_t)Command::Redo);
 				}
 
+				ImGui::Separator();
+
+				if (ImGui::MenuItem("Map Setting...", keymap.Label(Command::MapSettings), false, hasDocument)) {
+					out.set((size_t)Command::MapSettings);
+				}
+
 				ImGui::EndMenu();
 			}
 

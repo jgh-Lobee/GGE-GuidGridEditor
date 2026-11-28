@@ -27,6 +27,7 @@
 #include "GUI/WarningPanel.hpp"
 #include "GUI/NewMapDialog.hpp"
 #include "GUI/ToolPanel.hpp"
+#include "GUI/MapSettingsDialog.hpp"
 
 
 #include "Map/Document.hpp"
@@ -110,6 +111,7 @@ int main(int, char**) {
 		WarningPanel warningPanel;
 		ToolPanel toolPanel;
 		NewMapDialog newDialog;
+		MapSettingsDialog mapSettingsDialog;
 
 		NFDGuard nfd;
 
@@ -209,11 +211,12 @@ int main(int, char**) {
 				newDialog.Open(doc.source);
 			}
 
-			if (newDialog.Create()) {
+			if (auto pa = newDialog.Created()) {
 				std::filesystem::path start = doc.path.empty() ? std::filesystem::path("NewGridMap.gridmap") : doc.path.parent_path() / "NewGridMap.gridmap";
+
 				if (auto p = FileDialog::SaveGridMapDialog(window->GetSDLWindow(), start)) {
 					try {
-						GridMapIO::SaveGridmap(*p, GridMap{}, GridMapIO::NewSource(newDialog.cellSize, newDialog.cellGap, newDialog.pivot));
+						GridMapIO::SaveGridmap(*p, GridMap{}, GridMapIO::NewSource(*pa));
 						doc.OpenFile(*p);
 						editor.selectedLayer = -1;
 						editor.selectedAsset = -1;
@@ -348,6 +351,13 @@ int main(int, char**) {
 				editor.showThumbnails = !editor.showThumbnails;
 			}
 
+			if (Has(Command::MapSettings) && hasDocument) {
+				mapSettingsDialog.Open(doc.source);
+			}
+
+			if (auto p = mapSettingsDialog.Applied()) {
+				doc.ApplyGridParam(*p);
+			}
 
 			std::string newtitle = "GuidGridEditor";
 
@@ -375,7 +385,9 @@ int main(int, char**) {
 			glClearColor(0.15f, 0.15f, 0.15f, 1.f);
 			glClear(GL_COLOR_BUFFER_BIT);
 
-			GridSetting shownGrid = newDialog.IsOpen() ? newDialog.Preview() : doc.map.grid;
+			GridSetting shownGrid = newDialog.IsOpen() ? newDialog.Preview() : 
+									mapSettingsDialog.IsOpen() ? mapSettingsDialog.Preview() : 
+									doc.map.grid;
 
 			grid->Draw(width, height, camera, shownGrid);
 
@@ -385,7 +397,7 @@ int main(int, char**) {
 			overlay.preview = placeTool.Preview(input, camera, width, height, imgui->WantMouse(), doc, editor);
 			overlay.move = movingTool.MovingCell(doc);
 
-			cell->Draw(width, height, editor.selectedLayer, camera, doc.map, doc.catalog, overlay, *texture, editor.showThumbnails);
+			cell->Draw(width, height, editor.selectedLayer, camera, doc.map, shownGrid, doc.catalog, overlay, *texture, editor.showThumbnails);
 
 			imgui->BeginFrame();
 
@@ -401,6 +413,7 @@ int main(int, char**) {
 			palettePanel.Draw(doc.catalog, doc.map, editor, *texture);
 			warningPanel.Draw(doc, camera, editor);
 			newDialog.Draw();
+			mapSettingsDialog.Draw();
 
 			imgui->DrawRender();
 

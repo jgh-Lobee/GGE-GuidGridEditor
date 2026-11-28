@@ -94,6 +94,17 @@ int Document::AddLayer(const CatalogEntry& ce) {
 	return (int)map.layers.size() - 1;
 }
 
+void Document::ApplyGridParam(const GridParams& params)
+{
+	params.WriteTo(source);
+	map.grid = params.ToGrid();
+	map.pivot = { (float)params.pivot[0], (float)params.pivot[1] };
+
+	dirty = true;
+	savedDepth = -1;
+	CheckOverlaps();
+}
+
 bool Document::IsInSpanArea(glm::ivec2 c, glm::ivec2 span, glm::ivec2 pos) const {
 	return pos.x >= c.x && pos.x < c.x + span.x 
 		&& pos.y >= c.y && pos.y < c.y + span.y;

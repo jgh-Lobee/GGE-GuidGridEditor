@@ -6,7 +6,9 @@
 #include <vector>
 
 enum class Command {
-	New, Open, Save, SaveAs, Undo, Redo, ToggleThumbnails, Exit,
+	New, Open, Save, SaveAs, 
+	Undo, Redo, ToggleThumbnails, MapSettings,
+	Exit,
 	ToolDraw, ToolSelect, ToolMove,
 	Delete, SelectAll, ClearSelection,
 	Up, Down, Right, Left,
@@ -31,6 +33,7 @@ struct KeyMap {
 		{ Command::Redo, ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z },
 		{ Command::Redo, ImGuiMod_Ctrl | ImGuiKey_Y },
 		{ Command::ToggleThumbnails, ImGuiMod_Ctrl | ImGuiKey_T },
+		{ Command::MapSettings, ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_M },
 		{ Command::ToolDraw, ImGuiKey_B },
 		{ Command::ToolSelect, ImGuiKey_S },
 		{ Command::ToolMove, ImGuiKey_M },
@@ -44,6 +47,8 @@ struct KeyMap {
 	};
 
 	void Poll(Commands& out) const {
+		if (ImGui::GetTopMostPopupModal()) return;
+
 		bool typing = ImGui::GetIO().WantTextInput;
 
 		for (const auto& b : bindings) {

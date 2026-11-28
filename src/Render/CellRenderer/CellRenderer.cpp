@@ -102,7 +102,7 @@ GLuint CellRenderer::GetSpriteId(const AssetRef& asset, const Catalog& catalog, 
 	return t.id;
 }
 
-void CellRenderer::Draw(int width, int height, int selected, const Camera& camera, const GridMap& map, const Catalog& catalog, const CellOverlay& overlay, TextureCache& texture, bool thumbnails) {
+void CellRenderer::Draw(int width, int height, int selected, const Camera& camera, const GridMap& map, const GridSetting& grid, const Catalog& catalog, const CellOverlay& overlay, TextureCache& texture, bool thumbnails) {
 	cells.clear();
 	
 	glm::mat4 vp = camera.ViewProjection(width, height);
@@ -115,7 +115,7 @@ void CellRenderer::Draw(int width, int height, int selected, const Camera& camer
 
 		if (!l.visible || l.cells.empty()) continue;
 
-		glm::vec2 span = ResolveFootprint(l, catalog, map.grid);
+		glm::vec2 span = ResolveFootprint(l, catalog, grid);
 
 		float tint = 0;
 
@@ -133,14 +133,14 @@ void CellRenderer::Draw(int width, int height, int selected, const Camera& camer
 		glBufferData(GL_ARRAY_BUFFER, cells.size() * sizeof(CellInstance), cells.data(), GL_STREAM_DRAW);
 
 		glm::vec2 size{ 0 };
-		GLuint tex = thumbnails ? GetSpriteId(l.asset, catalog, texture, map.grid, span, size) : 0;
+		GLuint tex = thumbnails ? GetSpriteId(l.asset, catalog, texture, grid, span, size) : 0;
 
 		if (tex) {
-			DrawSprite(vp, map.grid, tex, size, glm::vec4(1, 1, 1, tint));
-			DrawCell(vp, map.grid, 0.f);
+			DrawSprite(vp, grid, tex, size, glm::vec4(1, 1, 1, tint));
+			DrawCell(vp, grid, 0.f);
 		}
 		else {
-			DrawCell(vp, map.grid, 1.f);
+			DrawCell(vp, grid, 1.f);
 		}
 	}
 
@@ -155,7 +155,7 @@ void CellRenderer::Draw(int width, int height, int selected, const Camera& camer
 
 				const Layer& l = map.layers[layer];
 
-				glm::vec2 span = ResolveFootprint(l, catalog, map.grid);
+				glm::vec2 span = ResolveFootprint(l, catalog, grid);
 
 				for (int n : idx) {
 					if (n < 0 || n >= (int)l.cells.size()) continue;
@@ -168,7 +168,7 @@ void CellRenderer::Draw(int width, int height, int selected, const Camera& camer
 
 		glBufferData(GL_ARRAY_BUFFER, cells.size() * sizeof(CellInstance), cells.data(), GL_STREAM_DRAW);
 
-		DrawCell(vp, map.grid, 0.f);
+		DrawCell(vp, grid, 0.f);
 	}
 
 	for (const auto& m : overlay.move) {
@@ -184,14 +184,14 @@ void CellRenderer::Draw(int width, int height, int selected, const Camera& camer
 		glBufferData(GL_ARRAY_BUFFER, cells.size() * sizeof(CellInstance), cells.data(), GL_STREAM_DRAW);
 
 		glm::vec2 size{ 0 };
-		GLuint tex = thumbnails ? GetSpriteId(m.asset, catalog, texture, map.grid, m.span, size) : 0;
+		GLuint tex = thumbnails ? GetSpriteId(m.asset, catalog, texture, grid, m.span, size) : 0;
 
 		if (tex) {
-			DrawSprite(vp, map.grid, tex, size, glm::vec4(1.f, 1.f, 1.f, 0.6f));
-			DrawCell(vp, map.grid, 0.f);
+			DrawSprite(vp, grid, tex, size, glm::vec4(1.f, 1.f, 1.f, 0.6f));
+			DrawCell(vp, grid, 0.f);
 		}
 		else {
-			DrawCell(vp, map.grid, 1.f);
+			DrawCell(vp, grid, 1.f);
 		}
 
 	}
@@ -202,7 +202,7 @@ void CellRenderer::Draw(int width, int height, int selected, const Camera& camer
 
 		glBufferData(GL_ARRAY_BUFFER, cells.size() * sizeof(CellInstance), cells.data(), GL_STREAM_DRAW);
 
-		DrawCell(vp, map.grid, 0.f);
+		DrawCell(vp, grid, 0.f);
 	}
 
 	if (overlay.preview) {
@@ -211,15 +211,15 @@ void CellRenderer::Draw(int width, int height, int selected, const Camera& camer
 		glBufferData(GL_ARRAY_BUFFER, cells.size() * sizeof(CellInstance), cells.data(), GL_STREAM_DRAW);
 
 		glm::vec2 size{ 0 };
-		GLuint tex = thumbnails ? GetSpriteId(overlay.preview->asset, catalog, texture, map.grid, overlay.preview->span, size) : 0;
+		GLuint tex = thumbnails ? GetSpriteId(overlay.preview->asset, catalog, texture, grid, overlay.preview->span, size) : 0;
 
 		if (tex) {
 			glm::vec4 tint = overlay.preview->blocked ? glm::vec4(1.f, 0.2f, 0.2f, 0.6f) : glm::vec4(1.f, 1.f, 1.f, 0.6f);
-			DrawSprite(vp, map.grid, tex, size, tint);
-			DrawCell(vp, map.grid, 0.f);
+			DrawSprite(vp, grid, tex, size, tint);
+			DrawCell(vp, grid, 0.f);
 		}
 		else {
-			DrawCell(vp, map.grid, 1.f);
+			DrawCell(vp, grid, 1.f);
 		}
 	}
 }

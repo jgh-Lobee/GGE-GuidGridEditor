@@ -157,15 +157,12 @@ GridMap GridMapIO::LoadGridMap(const std::filesystem::path& path, nlohmann::orde
 	return json(source).get<GridMap>();
 }
 
-nlohmann::ordered_json GridMapIO::NewSource(const std::array<double, 3>& cellSize, const std::array<double, 3>& cellGap, const std::array<double, 2>& pivot)
+nlohmann::ordered_json GridMapIO::NewSource(const GridParams& params)
 {
 	nlohmann::ordered_json j;
 
 	j["format"] = 1;
-	j["grid"]["cellSize"] = { cellSize[0], cellSize[1], cellSize[2] };
-	j["grid"]["cellGap"] = { cellGap[0], cellGap[1], cellGap[2] };
-	j["pivot"] = { pivot[0], pivot[1] };
-	j["transform"] = { 0.0, 0.0, 0.0 };
+	params.WriteTo(j);
 	j["layers"] = nlohmann::ordered_json::array();
 
 	return j;

@@ -28,7 +28,7 @@ public:
 	CellRenderer(const CellRenderer&) = delete;
 	CellRenderer& operator =(const CellRenderer&) = delete;
 
-	void Draw(int width, int height, int selected, const Camera& camera, const GridMap& map, const Catalog& catalog, const CellOverlay& overlay, TextureCache& texture, bool thumbnails);
+	void Draw(int width, int height, int selected, const Camera& camera, const GridMap& map, const GridSetting& grid, const Catalog& catalog, const CellOverlay& overlay, TextureCache& texture, bool thumbnails);
 
 private:
 	GLuint program = 0, vao = 0, cellVbo = 0;

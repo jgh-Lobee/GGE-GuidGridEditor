@@ -1,0 +1,64 @@
+#pragma once
+
+#include "IO/GridParams.hpp"
+
+#include <nlohmann/json.hpp>
+
+struct MapSettingsDialog {
+	void Open(const nlohmann::ordered_json& src) {
+		params = GridParams::FromSource(src);
+		requestOpen = true;
+	}
+
+	bool IsOpen() const {
+		return isOpen;
+	}
+
+	GridSetting Preview() const {
+		return params.ToGrid();
+	}
+
+	std::optional<GridParams> Applied() {
+		if (!isModified) return std::nullopt;
+
+		isModified = false;
+		return params;
+	}
+
+	void Draw() {
+		if (requestOpen) {
+			ImGui::OpenPopup("Map Settings");
+			requestOpen = false;
+		}
+		
+		isOpen = ImGui::BeginPopupModal("Map Settings", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+		if (!isOpen) return;
+
+		params.DrawFields();
+
+		ImGui::Separator();
+
+		ImGui::BeginDisabled(!params.IsValid());
+
+		if (ImGui::Button("Apply")) {
+			isModified = true;
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::EndDisabled();
+
+		ImGui::SameLine();
+		if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+			ImGui::CloseCurrentPopup();
+		}
+
+		ImGui::EndPopup();
+	}
+
+
+
+private:
+	GridParams params;
+	bool requestOpen = false;
+	bool isOpen = false;
+	bool isModified = false;
+};

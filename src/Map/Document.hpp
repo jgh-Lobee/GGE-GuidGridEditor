@@ -2,6 +2,7 @@
 
 #include "GridMap.hpp"
 #include "Catalog.hpp"
+#include "IO/GridParams.hpp"
 
 #include <filesystem>
 #include <vector>
@@ -38,6 +39,8 @@ struct Document {
 	void OpenFile(const std::filesystem::path& p);  
 
 	int AddLayer(const CatalogEntry& ce);
+
+	void ApplyGridParam(const GridParams& params);
 
 	bool IsInSpanArea(glm::ivec2 c, glm::ivec2 span, glm::ivec2 pos) const;
 	bool Place (int layer, glm::ivec2 pos);
