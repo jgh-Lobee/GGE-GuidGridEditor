@@ -53,6 +53,19 @@ struct GridMap {
 	std::vector<Layer> layers;
 };
 
+struct CellRect {
+	glm::ivec2 min{ 0 };
+	glm::ivec2 max{ 0 };
+
+	static CellRect GetCellRect(glm::ivec2 a, glm::ivec2 b) {
+		return { glm::min(a, b), glm::max(a, b) };
+	}
+
+	glm::ivec2 GetRectSize() const {
+		return max - min + 1;
+	}
+};
+
 inline bool operator==(const AssetRef& a, const AssetRef& b) {
 	return a.guid == b.guid && a.localId == b.localId;
 }

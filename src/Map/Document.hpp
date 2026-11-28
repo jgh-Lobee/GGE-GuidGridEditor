@@ -42,7 +42,11 @@ struct Document {
 	bool IsInSpanArea(glm::ivec2 c, glm::ivec2 span, glm::ivec2 pos) const;
 	bool Place (int layer, glm::ivec2 pos);
 	bool Erase(int layer, glm::ivec2 pos);
+	void EraseMany(int layer, std::vector<int> indices);
 	bool CanPlace(const Layer& l, glm::ivec2 pos) const;
+
+	void Move(int layer, const std::vector<int>& indices, glm::ivec2 offset);
+	bool OverlapOthers(int layer, glm::ivec2 pos, const std::vector<int>& ignore) const;
 
 	void Save();
 	void SaveAs(const std::filesystem::path& p);
@@ -55,6 +59,9 @@ struct Document {
 	bool CanRedo() const;
 
 	void CheckOverlaps();
+
+	int FindInstance(int layer, glm::ivec2 cell) const;
+	std::vector<int> FindInstanceInRange(int layer, const CellRect& rect) const;
 
 private:
 	void LoadCatalog();
@@ -70,4 +77,3 @@ private:
 		int count = 0;
 	};
 };
-

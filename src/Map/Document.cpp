@@ -118,20 +118,34 @@ bool Document::Erase(int layer, glm::ivec2 pos)
 {
 	if (layer < 0 || layer >= (int)map.layers.size()) return false;
 
+	int e = FindInstance(layer, pos);
+
 	Layer& l = map.layers[layer];
-	glm::vec2 span = ResolveFootprint(l, catalog, map.grid);
 
-	auto it = std::find_if(l.cells.begin(), l.cells.end(), [&](glm::ivec2 c) {
-		return IsInSpanArea(c, span, pos);
-	});
+	if (e < 0) return false;
 
-	if (it == l.cells.end()) return false;
-
-	l.cells.erase(it);
+	l.cells.erase(l.cells.begin() + e);
 
 	dirty = true;
 	editChanged = true;
 	return true;
+}
+
+void Document::EraseMany(int layer, std::vector<int> indices) {
+	std::sort(indices.begin(), indices.end(), std::greater<int>());
+
+	indices.erase(std::unique(indices.begin(), indices.end()), indices.end());
+	
+	Layer& l = map.layers[layer];
+	
+	for (int n : indices) {
+		if (n >= 0 && n < (int)l.cells.size()) {
+			l.cells.erase(l.cells.begin() + n);
+			
+			dirty = true;
+			editChanged = true;
+		}
+	}
 }
 
 bool Document::CanPlace(const Layer& l, glm::ivec2 pos) const
@@ -145,6 +159,50 @@ bool Document::CanPlace(const Layer& l, glm::ivec2 pos) const
 	}
 
 	return true;
+}
+
+void Document::Move(int layer, const std::vector<int>& indices, glm::ivec2 offset)
+{
+	if (layer < 0 || layer >= map.layers.size()) return;
+
+	bool moved = false;
+
+	Layer& l = map.layers[layer];
+
+	for (int n : indices) {
+		if (n >= 0 && n < l.cells.size()) {
+			l.cells[n] += offset;
+			moved = true;
+		}
+	}
+
+	if (moved) {
+		dirty = true;
+		editChanged = true;
+	}
+}
+
+bool Document::OverlapOthers(int layer, glm::ivec2 pos, const std::vector<int>& ignore) const
+{
+	if (layer < 0 || layer >= map.layers.size()) return false;
+
+	const Layer& l = map.layers[layer];
+
+	glm::ivec2 span = ResolveFootprint(l, catalog, map.grid);
+
+	for (int i = 0; i < (int)l.cells.size(); ++i) {
+
+		bool ig = std::find(ignore.begin(), ignore.end(), i) != ignore.end();
+
+		if (ig) continue;
+
+		auto c = l.cells[i];
+		bool overlap = pos.x < c.x + span.x && c.x < pos.x + span.x
+			&& pos.y < c.y + span.y && c.y < pos.y + span.y;
+		if (overlap) return true;
+	}
+
+	return false;
 }
 
 void Document::Save()
@@ -302,6 +360,46 @@ void Document::CheckOverlaps()
 			overlapWarnings.push_back( { msg, info.firstCell, pair.first, pair.second } );
 		}
 	}
+}
+
+int Document::FindInstance(int layer, glm::ivec2 cell) const
+{
+	if (layer < 0 || layer >= (int)map.layers.size() || !map.layers[layer].visible) return -1;
+
+	const Layer& l = map.layers[layer];
+
+	glm::ivec2 span = ResolveFootprint(l, catalog, map.grid);
+
+	for (int i = l.cells.size() - 1; i >= 0; --i) {
+		if (IsInSpanArea(l.cells[i], span, cell)) {
+			return i;
+		}
+	}
+
+	return -1;
+}
+
+std::vector<int> Document::FindInstanceInRange(int layer, const CellRect& rect) const
+{
+	std::vector<int> instances;
+
+	if (layer < 0 || layer >= (int)map.layers.size() || !map.layers[layer].visible) return instances;
+
+	const Layer& l = map.layers[layer];
+
+	glm::ivec2 span = ResolveFootprint(l, catalog, map.grid);
+
+
+	for (int i = (int)l.cells.size() - 1; i >= 0; --i) {
+		auto cell = l.cells[i];
+
+		bool hit = cell.x <= rect.max.x && rect.min.x < cell.x + span.x
+				&& cell.y <= rect.max.y && rect.min.y < cell.y + span.y;
+
+		if (hit) instances.push_back(i);
+	}
+
+	return instances;
 }
 
 void Document::LoadCatalog()

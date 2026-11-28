@@ -18,6 +18,8 @@ struct PlaceTool {
 	static constexpr glm::ivec2 INITIAL_CELL_POS = { INT_MIN, INT_MIN };
 
 	void Update(const InputManager& input, const Camera& camera, int w, int h, bool uiWantsMouse, Document& doc, EditorState& editor) {
+		if (editor.tool != Tool::Draw) return;
+
 		bool place = input.IsMousePressed(SDL_BUTTON_LEFT);
 		bool erase = input.IsMousePressed(SDL_BUTTON_RIGHT);
 
@@ -52,6 +54,7 @@ struct PlaceTool {
 	}
 
 	std::optional<PlacePreview> Preview(const InputManager& input, const Camera& camera, int w, int h, bool uiWantsMouse, const Document& doc, const EditorState& editor) {
+		if (editor.tool != Tool::Draw) return std::nullopt;
 		if (uiWantsMouse) return std::nullopt;
 		if (input.IsMousePressed(SDL_BUTTON_RIGHT)) return std::nullopt;
 

@@ -102,7 +102,7 @@ GLuint CellRenderer::GetSpriteId(const AssetRef& asset, const Catalog& catalog, 
 	return t.id;
 }
 
-void CellRenderer::Draw(int width, int height, int selected, const Camera& camera, const GridMap& map, const Catalog& catalog, const std::optional<PlacePreview>& preview, TextureCache& texture, bool thumbnails) {
+void CellRenderer::Draw(int width, int height, int selected, const Camera& camera, const GridMap& map, const Catalog& catalog, const CellOverlay& overlay, TextureCache& texture, bool thumbnails) {
 	cells.clear();
 	
 	glm::mat4 vp = camera.ViewProjection(width, height);
@@ -110,7 +110,7 @@ void CellRenderer::Draw(int width, int height, int selected, const Camera& camer
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	glBindBuffer(GL_ARRAY_BUFFER, cellVbo);
 
-	for (int i = 0; i < map.layers.size(); ++i) {
+	for (int i = 0; i < (int)map.layers.size(); ++i) {
 		const Layer& l = map.layers[i];
 
 		if (!l.visible || l.cells.empty()) continue;
@@ -144,16 +144,77 @@ void CellRenderer::Draw(int width, int height, int selected, const Camera& camer
 		}
 	}
 
-	if (preview) {
+	if (overlay.selection) {
 		cells.clear();
-		cells.push_back({ preview->cell, preview->span, preview->color });
+
+		const Selection& s = *overlay.selection;
+
+		if (!s.IsEmpty()) {
+			for (const auto& [layer, idx] : s.items) {
+				if (layer < 0 || layer >= (int)map.layers.size()) continue;
+
+				const Layer& l = map.layers[layer];
+
+				glm::vec2 span = ResolveFootprint(l, catalog, map.grid);
+
+				for (int n : idx) {
+					if (n < 0 || n >= (int)l.cells.size()) continue;
+
+					cells.push_back({ l.cells[n], span, glm::vec4(1.f, 1.f, 0.2f, 1.f)});
+
+				}
+			}
+		}
+
+		glBufferData(GL_ARRAY_BUFFER, cells.size() * sizeof(CellInstance), cells.data(), GL_STREAM_DRAW);
+
+		DrawCell(vp, map.grid, 0.f);
+	}
+
+	for (const auto& m : overlay.move) {
+		cells.clear();
+
+		for (int i = 0; i < (int)m.nextPos.size(); ++i) {
+			glm::vec4 c = m.overlapped[i] ? glm::vec4(1.f, 0.2f, 0.2f, 0.6f) : m.color;
+			c.a = 0.6f;
+
+			cells.push_back({ m.nextPos[i], m.span, c});
+		}
+		
 		glBufferData(GL_ARRAY_BUFFER, cells.size() * sizeof(CellInstance), cells.data(), GL_STREAM_DRAW);
 
 		glm::vec2 size{ 0 };
-		GLuint tex = thumbnails ? GetSpriteId(preview->asset, catalog, texture, map.grid, preview->span, size) : 0;
+		GLuint tex = thumbnails ? GetSpriteId(m.asset, catalog, texture, map.grid, m.span, size) : 0;
 
 		if (tex) {
-			glm::vec4 tint = preview->blocked ? glm::vec4(1.f, 0.2f, 0.2f, 0.6f) : glm::vec4(1.f, 1.f, 1.f, 0.6f);
+			DrawSprite(vp, map.grid, tex, size, glm::vec4(1.f, 1.f, 1.f, 0.6f));
+			DrawCell(vp, map.grid, 0.f);
+		}
+		else {
+			DrawCell(vp, map.grid, 1.f);
+		}
+
+	}
+	if (overlay.marquee) {
+		cells.clear();
+
+		cells.push_back({ overlay.marquee->min, overlay.marquee->GetRectSize(), glm::vec4(1.f, 1.f, 1.f, 1.f) });
+
+		glBufferData(GL_ARRAY_BUFFER, cells.size() * sizeof(CellInstance), cells.data(), GL_STREAM_DRAW);
+
+		DrawCell(vp, map.grid, 0.f);
+	}
+
+	if (overlay.preview) {
+		cells.clear();
+		cells.push_back({ overlay.preview->cell, overlay.preview->span, overlay.preview->color });
+		glBufferData(GL_ARRAY_BUFFER, cells.size() * sizeof(CellInstance), cells.data(), GL_STREAM_DRAW);
+
+		glm::vec2 size{ 0 };
+		GLuint tex = thumbnails ? GetSpriteId(overlay.preview->asset, catalog, texture, map.grid, overlay.preview->span, size) : 0;
+
+		if (tex) {
+			glm::vec4 tint = overlay.preview->blocked ? glm::vec4(1.f, 0.2f, 0.2f, 0.6f) : glm::vec4(1.f, 1.f, 1.f, 0.6f);
 			DrawSprite(vp, map.grid, tex, size, tint);
 			DrawCell(vp, map.grid, 0.f);
 		}

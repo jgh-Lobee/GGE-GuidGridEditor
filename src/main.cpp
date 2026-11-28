@@ -17,6 +17,7 @@
 #include "Render/TextureCache.hpp"
 
 #include "Input/input.hpp"
+#include "Input/KeyMap.hpp"
 
 #include "GUI/ImGuiLayer.h"
 #include "GUI/InfoPanel.hpp"
@@ -25,6 +26,7 @@
 #include "GUI/PalettePanel.hpp"
 #include "GUI/WarningPanel.hpp"
 #include "GUI/NewMapDialog.hpp"
+#include "GUI/ToolPanel.hpp"
 
 
 #include "Map/Document.hpp"
@@ -32,6 +34,8 @@
 
 #include "Editor/EditorState.hpp"
 #include "Editor/PlaceTool.hpp"
+#include "Editor/SelectTool.hpp"
+#include "Editor/MovingTool.hpp"
 
 
 static float GetMonitorRefreshRate(SDL_Window* window) {
@@ -104,17 +108,21 @@ int main(int, char**) {
 		LayerPanel layerPanel;
 		PalettePanel palettePanel;
 		WarningPanel warningPanel;
+		ToolPanel toolPanel;
 		NewMapDialog newDialog;
-			
+
 		NFDGuard nfd;
 
-		MenuAction menuAction;
 		MenuBar menuBar;
 
 		Document doc;
-		
+		KeyMap keymap;
+		Commands commands;
+
 		EditorState editor;
 		PlaceTool placeTool;
+		SelectTool selectTool;
+		MovingTool movingTool;
 
 		std::unique_ptr<MainWindow> window = std::make_unique<MainWindow>();
 		std::unique_ptr<GridRenderer> grid = std::make_unique<GridRenderer>();
@@ -130,6 +138,12 @@ int main(int, char**) {
 
 		int width, height;
 		int currentCatalogVerision = -1;
+		int prevLayer = -1;
+
+
+		auto Has = [&](Command c) {
+			return commands.test((size_t)c);
+			};
 
 		std::optional<std::filesystem::path> pendingOpen;
 		std::string title;
@@ -142,7 +156,7 @@ int main(int, char**) {
 		while (running) {
 
 			Uint64 framestart = SDL_GetTicksNS();
-			
+
 			window->GetWindowPixelSize(width, height);
 
 #pragma region Input
@@ -157,7 +171,7 @@ int main(int, char**) {
 
 				if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
 					quitRequest = true;
-					
+
 				}
 
 				if (event.type == SDL_EVENT_DROP_FILE && event.drop.data) {
@@ -181,9 +195,17 @@ int main(int, char**) {
 				}
 
 			}
-			placeTool.Update(input, camera, width, height, imgui->WantMouse(), doc, editor);
 
-			if (menuAction.newfile&& ConfirmDiscardChanges(window->GetSDLWindow(), doc, "before creating a new file?")) {
+			if (editor.selectedLayer != prevLayer) {
+				editor.selection.Clear();
+				prevLayer = editor.selectedLayer;
+			}
+
+			placeTool.Update(input, camera, width, height, imgui->WantMouse(), doc, editor);
+			selectTool.Update(width, height, imgui->WantMouse(), input, editor, doc, camera);
+			movingTool.Update(width, height, imgui->WantMouse(), input, editor, doc, camera);
+
+			if (Has(Command::New) && ConfirmDiscardChanges(window->GetSDLWindow(), doc, "before creating a new file?")) {
 				newDialog.Open(doc.source);
 			}
 
@@ -201,18 +223,17 @@ int main(int, char**) {
 						SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "New Failed", e.what(), window->GetSDLWindow());
 					}
 				}
-
 			}
 
-			if (menuAction.exit) {
+			if (Has(Command::Exit)) {
 				quitRequest = true;
 			}
 
 			if (quitRequest && ConfirmDiscardChanges(window->GetSDLWindow(), doc, "before exiting?")) {
 				running = false;
 			}
-			
-			if (menuAction.open) {
+
+			if (Has(Command::Open)) {
 				pendingOpen = FileDialog::OpenGridMapDialog(window->GetSDLWindow());
 			}
 
@@ -239,7 +260,7 @@ int main(int, char**) {
 				hasDocument = true;
 			}
 
-			if (menuAction.save && !doc.path.empty()) {
+			if (Has(Command::Save) && !doc.path.empty()) {
 				try {
 					doc.Save();
 				}
@@ -248,7 +269,7 @@ int main(int, char**) {
 				}
 			}
 
-			if (menuAction.saveas && !doc.path.empty()) {
+			if (Has(Command::SaveAs) && !doc.path.empty()) {
 				try {
 					if (auto p = FileDialog::SaveGridMapDialog(window->GetSDLWindow(), doc.path)) {
 						doc.SaveAs(*p);
@@ -259,13 +280,74 @@ int main(int, char**) {
 				}
 			}
 
-			if (menuAction.undo) {
+			bool selectMode = editor.tool == Tool::Select || editor.tool == Tool::Move;
+			bool dragging = input.IsMousePressed(SDL_BUTTON_LEFT) || input.IsMousePressed(SDL_BUTTON_RIGHT);
+
+			if (!dragging && Has(Command::Undo)) {
 				doc.Undo(editor.selectedLayer);
+				editor.selection.Clear();
 			}
 
-			if (menuAction.redo) {
+			if (!dragging && Has(Command::Redo)) {
 				doc.Redo(editor.selectedLayer);
+				editor.selection.Clear();
 			}
+
+			if (!dragging) {
+				if (Has(Command::ToolSelect)) editor.tool = Tool::Select;
+				if (Has(Command::ToolMove)) editor.tool = Tool::Move;
+				if (Has(Command::ToolDraw)) {
+					if (editor.tool != Tool::Draw) {
+						editor.selection.Clear();
+					}
+					editor.tool = Tool::Draw;
+				}
+			}
+
+			if (!dragging && selectMode) {
+				if (Has(Command::Delete) && !editor.selection.IsEmpty()) {
+					doc.BeginEdit();
+					for (auto& [layer, idx] : editor.selection.items) {
+						doc.EraseMany(layer, idx);
+					}
+					doc.EndEdit();
+					editor.selection.Clear();
+				}
+				if (Has(Command::SelectAll)) {
+					std::map<int, std::vector<int>> m;
+				
+					for (int n : selectTool.SearchLayers(doc, editor)) {
+						const Layer& l = doc.map.layers[n];
+						if (!l.visible || l.cells.empty()) continue;
+
+						for (int i = 0; i < (int)l.cells.size(); ++i) {
+							m[n].push_back(i);
+						}
+					}
+
+					editor.selection.Replace(std::move(m));
+				}
+				if (Has(Command::ClearSelection)) editor.selection.Clear();
+
+				glm::ivec2 nudge{ 0 };
+				if (Has(Command::Up)) nudge.y += 1;
+				if (Has(Command::Down)) nudge.y -= 1;
+				if (Has(Command::Right)) nudge.x += 1;
+				if (Has(Command::Left)) nudge.x -= 1;
+
+				if (nudge != glm::ivec2{ 0 }) {
+					doc.BeginEdit();
+					for (auto& [layer, idx] : editor.selection.items) {
+						doc.Move(layer, idx, nudge);
+					}
+					doc.EndEdit();
+				}
+			}
+
+			if (Has(Command::ToggleThumbnails)) {
+				editor.showThumbnails = !editor.showThumbnails;
+			}
+
 
 			std::string newtitle = "GuidGridEditor";
 
@@ -279,8 +361,6 @@ int main(int, char**) {
 
 				SDL_SetWindowTitle(window->GetSDLWindow(), title.c_str());
 			}
-			
-			auto preview = placeTool.Preview(input, camera, width, height, imgui->WantMouse(), doc, editor);
 
 			if (doc.catalogVersion != currentCatalogVerision) {
 				texture->Clear();
@@ -299,11 +379,21 @@ int main(int, char**) {
 
 			grid->Draw(width, height, camera, shownGrid);
 
-			cell->Draw(width, height, editor.selectedLayer, camera, doc.map, doc.catalog, preview, *texture, editor.showThumbnails);
+			CellOverlay overlay;
+			overlay.selection = &editor.selection;
+			overlay.marquee = selectTool.Marquee();
+			overlay.preview = placeTool.Preview(input, camera, width, height, imgui->WantMouse(), doc, editor);
+			overlay.move = movingTool.MovingCell(doc);
+
+			cell->Draw(width, height, editor.selectedLayer, camera, doc.map, doc.catalog, overlay, *texture, editor.showThumbnails);
 
 			imgui->BeginFrame();
 
-			menuAction = menuBar.Draw(hasDocument, doc.CanUndo(), doc.CanRedo(), editor.showThumbnails);
+			commands.reset();
+			keymap.Poll(commands);
+
+			menuBar.Draw(keymap, hasDocument, doc.CanUndo(), doc.CanRedo(), editor.showThumbnails, commands);
+			toolPanel.Draw(keymap, editor, commands);
 			ImGui::DockSpaceOverViewport(0, nullptr, ImGuiDockNodeFlags_PassthruCentralNode);
 			
 			infoPanel.Draw(width, height, camera, input, doc.map.grid);

@@ -10,7 +10,9 @@
 #include "Map/GridMap.hpp"
 #include "Map/Catalog.hpp"
 #include "Editor/PlacePreview.hpp"
-#include <Render/TextureCache.hpp>
+#include "Render/TextureCache.hpp"
+#include "Editor/CellOverlay.hpp"
+
 
 struct CellInstance {
 	glm::vec2 cell;
@@ -26,7 +28,7 @@ public:
 	CellRenderer(const CellRenderer&) = delete;
 	CellRenderer& operator =(const CellRenderer&) = delete;
 
-	void Draw(int width, int height, int selected, const Camera& camera, const GridMap& map, const Catalog& catalog, const std::optional<PlacePreview>& preview, TextureCache& texture, bool thumbnails);
+	void Draw(int width, int height, int selected, const Camera& camera, const GridMap& map, const Catalog& catalog, const CellOverlay& overlay, TextureCache& texture, bool thumbnails);
 
 private:
 	GLuint program = 0, vao = 0, cellVbo = 0;
