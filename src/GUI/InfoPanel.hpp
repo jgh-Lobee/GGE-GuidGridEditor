@@ -8,7 +8,11 @@
 #include <glm/glm.hpp>
 
 struct InfoPanel {
+	bool open = false;
+
 	void Draw(int w, int h, const Camera& camera, const InputManager& inputmanager, const GridSetting& grid) {
+		if (!open) return;
+
 		glm::vec2 mouse = inputmanager.GetMousePosition();
 		glm::vec2 world = camera.ScreenToWorld(mouse, w, h);
 		glm::ivec2 cell = glm::ivec2(grid.WorldToCell(world));
@@ -17,7 +21,7 @@ struct InfoPanel {
 
 		bool isInGap = local.x > grid.cellSize.x || local.y > grid.cellSize.y;
 
-		if (ImGui::Begin("Info")) {
+		if (ImGui::Begin("Info", &open)) {
 			ImGui::Text("Mouse : %.0f, %.0f", mouse.x, mouse.y);
 			ImGui::Text("Window : %d, %d", w, h);
 

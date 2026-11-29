@@ -159,10 +159,17 @@ int main(int, char**) {
 		int currentCatalogVerision = -1;
 		int prevLayer = -1;
 
+		WindowToggle windows[] = {
+			{ "Info", &infoPanel.open },
+			{ "Layers", &layerPanel.open },
+			{ "Palette", &palettePanel.open },
+			{ "Warnings", &warningPanel.open },
+			{ "Console", &consolePanel.open },
+		};
 
 		auto Has = [&](Command c) {
 			return commands.test((size_t)c);
-			};
+		};
 
 		std::optional<std::filesystem::path> pendingOpen;
 		std::string title;
@@ -479,7 +486,8 @@ int main(int, char**) {
 			commands.reset();
 			keymap.Poll(commands);
 
-			menuBar.Draw(keymap, hasDocument, doc.CanUndo(), doc.CanRedo(), editor.showThumbnails, commands);
+			menuBar.Draw(keymap, hasDocument, doc.CanUndo(), doc.CanRedo(), editor.showThumbnails, windows, commands);
+			
 			toolPanel.Draw(keymap, editor, commands);
 			ImGui::DockSpaceOverViewport(0, nullptr, ImGuiDockNodeFlags_PassthruCentralNode);
 			

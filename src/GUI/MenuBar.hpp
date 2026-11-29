@@ -1,9 +1,16 @@
 #pragma once
 #include <imgui.h>
+#include <span>
+
 #include "Input/KeyMap.hpp"
 
+struct WindowToggle {
+	const char* name;
+	bool* open;
+};
+
 struct MenuBar {
-	void Draw(const KeyMap& keymap, bool hasDocument, bool canUndo, bool canRedo, bool& showThumbnails, Commands& out) {
+	void Draw(const KeyMap& keymap, bool hasDocument, bool canUndo, bool canRedo, bool& showThumbnails, std::span<const WindowToggle> windows, Commands& out) {
 		if (ImGui::BeginMainMenuBar()) {
 			if (ImGui::BeginMenu("File")) {
 				if (ImGui::MenuItem("New...", keymap.Label(Command::New))) {
@@ -62,6 +69,14 @@ struct MenuBar {
 				if (ImGui::MenuItem("Thumbnails", keymap.Label(Command::ToggleThumbnails), showThumbnails)) {
 					out.set((size_t)Command::ToggleThumbnails);
 				}
+				ImGui::EndMenu();
+			}
+
+			if (ImGui::BeginMenu("Window")) {
+				for (const auto& w : windows) {
+					ImGui::MenuItem(w.name, nullptr, w.open);
+				}
+
 				ImGui::EndMenu();
 			}
 

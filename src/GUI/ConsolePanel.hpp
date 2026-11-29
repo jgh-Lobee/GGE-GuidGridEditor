@@ -5,8 +5,12 @@
 #include <imgui.h>
 
 struct ConsolePanel {
+	bool open = false;
+
 	void Draw(Log& log) {
-		if (ImGui::Begin("Console")) {
+		if (!open) return;
+
+		if (ImGui::Begin("Console", &open)) {
 			if (ImGui::Button("Clear")) log.Clear();
 
 			ImGui::Separator();

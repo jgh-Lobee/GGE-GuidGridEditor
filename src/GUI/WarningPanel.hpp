@@ -8,11 +8,15 @@
 #include <glm/glm.hpp>
 
 struct WarningPanel {
+	bool open = true;
+
 	void Draw(const Document& doc, Camera& camera, EditorState& editor) {
+		if (!open) return;
+
 		int total = (int)(doc.warnings.size() + doc.overlapWarnings.size());
 
 		std::string title = "Warnings (" + std::to_string(total) + ")###Warnings";
-		if (ImGui::Begin(title.c_str())) {
+		if (ImGui::Begin(title.c_str(), &open)) {
 			if (total == 0) {
 				ImGui::TextDisabled("No Warnings");
 			}

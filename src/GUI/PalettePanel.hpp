@@ -12,9 +12,12 @@
 
 struct PalettePanel {
 	ImGuiTextFilter filter;
+	bool open = true;
 
 	void Draw(const Catalog& catalog, const GridMap& map, EditorState& editor, TextureCache& texture) {
-		if (ImGui::Begin("Palette")) {
+		if (!open) return;
+
+		if (ImGui::Begin("Palette", &open)) {
 			const auto& assets = catalog.data.assets;
 
 			if (assets.empty()) {
@@ -91,6 +94,5 @@ struct PalettePanel {
 
 private:
 	std::vector<int> shown;
-
 
 };

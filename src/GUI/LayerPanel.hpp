@@ -10,12 +10,16 @@ struct LayerMove {
 };
 
 struct LayerPanel {
+	bool open = true;
+
 	std::optional<LayerMove> Draw(GridMap& map, EditorState& editor, Catalog& catalog) {
+		if (!open) return std::nullopt;
+
 		LayerMove lm;
 
 		float footer = editor.selectedLayer >= 0 ? ImGui::GetFrameHeightWithSpacing() * 5 : 0.f;
 
-		if (ImGui::Begin("Layers")) {
+		if (ImGui::Begin("Layers", &open)) {
 			if (ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsAnyItemHovered()) {
 				editor.selectedLayer = -1;
 			}
