@@ -22,32 +22,6 @@ void Document::OpenFile(const std::filesystem::path& p)
 		map.layers[i].color = DefaultLayerColor(i);
 	}
 
-	catalog = {};
-	catalogLoaded = false;
-
-	warnings.clear();
-
-	if (auto cp = CatalogIO::FindCatalogPath(p)) {
-		try {
-			catalog.Load(CatalogIO::LoadCatalogData(*cp, warnings));
-			catalogLoaded = true;
-		}
-		catch(std::exception& e) {
-			warnings.push_back(std::string("Catalog Load Failed: ") + e.what());
-		}
-	}
-	else {
-		warnings.push_back("catalog.json not found : footprints fall back to 1x1");
-	}
-
-	if (catalogLoaded) {
-		for (const Layer& l : map.layers) {
-			if (l.footprint.x == 0 && !catalog.Find(l.asset)) {
-				warnings.push_back(l.id + ": asset not in catalog. shown as 1x1");
-			}
-		}
-	}
-
 	path = p;
 	LoadCatalog();
 
@@ -60,6 +34,36 @@ void Document::OpenFile(const std::filesystem::path& p)
 	savedDepth = 0;
 
 	CheckOverlaps();
+}
+
+std::optional<std::string> Document::ReloadCatalog()
+{
+	auto cp = CatalogIO::FindCatalogPath(path);
+	if (!cp) {
+		return "catalog.json not found";
+	}
+
+	std::vector<std::string> w;
+	Catalog next;
+
+	try {
+		next.Load(CatalogIO::LoadCatalogData(*cp, w));
+		next.dir = cp->parent_path();
+	}
+	catch (std::exception& e) {
+		return std::string("Catalog Reload Failed: ") + e.what();
+	}
+
+	catalog = std::move(next);
+	catalogLoaded = true;
+	warnings = std::move(w);
+
+	AddMissingAssetWarnings();
+
+	catalogVersion++;
+
+	CheckOverlaps();
+	return std::nullopt;
 }
 
 int Document::AddLayer(const CatalogEntry& ce) {
@@ -92,6 +96,25 @@ int Document::AddLayer(const CatalogEntry& ce) {
 	dirty = true;
 	editChanged = true;
 	return (int)map.layers.size() - 1;
+}
+
+void Document::MoveLayer(int from, int to)
+{
+	int n = (int)map.layers.size();
+
+	if (from < 0 || from >= n || to < 0 || to >= n || from == to) return;
+
+	auto b = map.layers.begin();
+
+	if (from < to) {
+		std::rotate(b + from, b + from + 1, b + to + 1);
+	}
+	else {
+		std::rotate(b + to, b + from, b + from+ 1);
+	}
+
+	dirty = true;
+	editChanged = true;
 }
 
 void Document::ApplyGridParam(const GridParams& params)
@@ -413,12 +436,17 @@ std::vector<int> Document::FindInstanceInRange(int layer, const CellRect& rect) 
 	return instances;
 }
 
+void Document::AddMissingAssetWarnings()
+{
+	for (const Layer& l : map.layers) {
+		if (l.footprint.x == 0 && !catalog.Find(l.asset)) {
+			warnings.push_back(l.id + ": asset not in catalog. shown as 1x1");
+		}
+	}	
+}
+
 void Document::LoadCatalog()
 {
-	for (int i = 0; i < map.layers.size(); ++i) {
-		map.layers[i].color = DefaultLayerColor(i);
-	}
-
 	catalog = {};
 	catalogLoaded = false;
 
@@ -439,11 +467,7 @@ void Document::LoadCatalog()
 	}
 
 	if (catalogLoaded) {
-		for (const Layer& l : map.layers) {
-			if (l.footprint.x == 0 && !catalog.Find(l.asset)) {
-				warnings.push_back(l.id + ": asset not in catalog. shown as 1x1");
-			}
-		}
+		AddMissingAssetWarnings();
 	}
 
 	catalogVersion++;

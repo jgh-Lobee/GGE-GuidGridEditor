@@ -25,6 +25,12 @@ struct MenuBar {
 
 				ImGui::Separator();
 
+				if (ImGui::MenuItem("Reload Catalog", keymap.Label(Command::ReloadCatalog), false, hasDocument)) {
+					out.set((size_t)Command::ReloadCatalog);
+				}
+
+				ImGui::Separator();
+
 				if (ImGui::MenuItem("Exit")) {
 					out.set((size_t)Command::Exit);
 				}

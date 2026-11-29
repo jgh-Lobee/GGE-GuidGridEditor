@@ -31,6 +31,9 @@ struct MapSettingsDialog {
 			requestOpen = false;
 		}
 		
+		ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+		ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+
 		isOpen = ImGui::BeginPopupModal("Map Settings", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 		if (!isOpen) return;
 

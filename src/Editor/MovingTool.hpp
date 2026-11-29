@@ -5,6 +5,7 @@
 #include "Map/Document.hpp"
 #include "Camera/Camera.hpp"
 #include "MovePreview.hpp"
+#include "Editor/LayerPicking.hpp"
 
 #include <map>
 #include <vector>
@@ -20,13 +21,17 @@ struct MovingTool {
 			if (dragging) End(doc);
 
 			dragging = false;
+			handled = false;
 			return;
 		}
 
 		if (!dragging) {
+			if (handled) return;
+			handled = true;
+
 			if (uiWantsMouse) return;
 			start = doc.map.grid.WorldToCell(camera.ScreenToWorld(input.GetMousePosition(), w, h));
-			Begin(editor);
+			Begin(editor, doc);
 
 			if (targets.empty()) return;
 
@@ -70,13 +75,24 @@ struct MovingTool {
 
 private:
 	bool dragging = false;
+	bool handled = false;
 
 	glm::ivec2 start{ 0 };
 	glm::ivec2 current{ 0 };
 
 	std::map<int, std::vector<int>> targets;
 
-	void Begin(const EditorState& editor) {
+	void Begin(EditorState& editor, const Document& doc) {
+		targets.clear();
+
+		auto hit = LayerPicking::PickTop(doc, editor, start);
+		if (!hit) return;
+
+		auto [layer, i] = *hit;
+
+		if (!editor.selection.Contains(layer, i)) {
+			editor.selection.Replace({ { layer, { i } } });
+		}
 		targets = editor.selection.items;
 	}
 

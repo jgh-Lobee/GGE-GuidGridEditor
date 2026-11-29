@@ -1,0 +1,27 @@
+#pragma once
+
+#include "Editor/Log.hpp"
+
+#include <imgui.h>
+
+struct ConsolePanel {
+	void Draw(Log& log) {
+		if (ImGui::Begin("Console")) {
+			if (ImGui::Button("Clear")) log.Clear();
+
+			ImGui::Separator();
+
+			if (ImGui::BeginChild("##Log")) {
+				bool bottom = ImGui::GetScrollY() >= ImGui::GetScrollMaxY();
+
+				for (const auto& e : log.entries) {
+					ImGui::Text("[%s] %s", e.time.c_str(), e.text.c_str());
+				}
+
+				if (bottom) ImGui::SetScrollHereY(1.f);
+			}
+			ImGui::EndChild();
+		}
+		ImGui::End();
+	}
+};

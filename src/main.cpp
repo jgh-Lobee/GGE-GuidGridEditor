@@ -28,7 +28,7 @@
 #include "GUI/NewMapDialog.hpp"
 #include "GUI/ToolPanel.hpp"
 #include "GUI/MapSettingsDialog.hpp"
-
+#include "GUI/ConsolePanel.hpp"
 
 #include "Map/Document.hpp"
 #include "Map/Catalog.hpp"
@@ -37,7 +37,13 @@
 #include "Editor/PlaceTool.hpp"
 #include "Editor/SelectTool.hpp"
 #include "Editor/MovingTool.hpp"
+#include "Editor/Log.hpp"
 
+std::string GetElapsedTime(Uint64 start, Uint64 end) {
+	Uint64 u = SDL_NS_TO_MS(end - start);
+	
+	return " (" + std::to_string(u) + "ms)";
+}
 
 static float GetMonitorRefreshRate(SDL_Window* window) {
 	SDL_DisplayID id = window ? SDL_GetDisplayForWindow(window) : SDL_GetPrimaryDisplay();
@@ -99,6 +105,15 @@ bool ConfirmDiscardChanges(SDL_Window* window, Document& doc, const char* messag
 	}
 }
 
+int MovedIndex(int i, int from, int to) {
+	if (i == from) return to;
+
+	if (from < to && i > from && i <= to) return i - 1;
+	if (to < from && i >= to && i < from) return i + 1;
+
+	return i;
+}
+
 int main(int, char**) {
 	try {
 		Camera camera;
@@ -112,6 +127,7 @@ int main(int, char**) {
 		ToolPanel toolPanel;
 		NewMapDialog newDialog;
 		MapSettingsDialog mapSettingsDialog;
+		ConsolePanel consolePanel;
 
 		NFDGuard nfd;
 
@@ -125,6 +141,7 @@ int main(int, char**) {
 		PlaceTool placeTool;
 		SelectTool selectTool;
 		MovingTool movingTool;
+		Log log;
 
 		std::unique_ptr<MainWindow> window = std::make_unique<MainWindow>();
 		std::unique_ptr<GridRenderer> grid = std::make_unique<GridRenderer>();
@@ -215,14 +232,23 @@ int main(int, char**) {
 				std::filesystem::path start = doc.path.empty() ? std::filesystem::path("NewGridMap.gridmap") : doc.path.parent_path() / "NewGridMap.gridmap";
 
 				if (auto p = FileDialog::SaveGridMapDialog(window->GetSDLWindow(), start)) {
+					log.Info("Creating " + p->filename().string() + "...");
+					Uint64 s = SDL_GetTicksNS();
+
 					try {
 						GridMapIO::SaveGridmap(*p, GridMap{}, GridMapIO::NewSource(*pa));
 						doc.OpenFile(*p);
 						editor.selectedLayer = -1;
 						editor.selectedAsset = -1;
 						hasDocument = true;
+
+						Uint64 e = SDL_GetTicksNS();
+						std::string es = GetElapsedTime(s, e);
+						log.Info("Create Complete" + es);
 					}
 					catch (std::exception& e) {
+						log.Error(std::string("Create Failed ") + e.what());
+
 						SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "New Failed", e.what(), window->GetSDLWindow());
 					}
 				}
@@ -250,12 +276,20 @@ int main(int, char**) {
 			}
 
 			if (pendingOpen) {
+				log.Info("Opening " + pendingOpen->filename().string() + "...");
+				Uint64 s = SDL_GetTicksNS();
+
 				try {
 					doc.OpenFile(*pendingOpen);
 					editor.selectedLayer = -1;
 					editor.selectedAsset = -1;
+
+					Uint64 e = SDL_GetTicksNS();
+					std::string es = GetElapsedTime(s, e);
+					log.Info("Open Complete" + es);
 				}
 				catch (const std::exception& e) {
+					log.Error(std::string("Open Failed ") + e.what());
 					SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Open Failed", e.what(), window->GetSDLWindow());
 				}
 
@@ -264,10 +298,18 @@ int main(int, char**) {
 			}
 
 			if (Has(Command::Save) && !doc.path.empty()) {
+				log.Info("Saving " + doc.path.filename().string() + "...");
+				Uint64 s = SDL_GetTicksNS();
+				 
 				try {
 					doc.Save();
+
+					Uint64 e = SDL_GetTicksNS();
+					std::string es = GetElapsedTime(s, e);
+					log.Info("Save Completed" + es);
 				}
 				catch (std::exception& e) {
+					log.Error(std::string("Save Failed ") + e.what());
 					SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save Failed", e.what(), window->GetSDLWindow());
 				}
 			}
@@ -275,10 +317,18 @@ int main(int, char**) {
 			if (Has(Command::SaveAs) && !doc.path.empty()) {
 				try {
 					if (auto p = FileDialog::SaveGridMapDialog(window->GetSDLWindow(), doc.path)) {
+						log.Info("Saving As " + p->filename().string() + "...");
+						Uint64 s = SDL_GetTicksNS();
+
 						doc.SaveAs(*p);
+
+						Uint64 e = SDL_GetTicksNS();
+						std::string es = GetElapsedTime(s, e);
+						log.Info("Save Completed" + es);
 					}
 				}
 				catch (std::exception& e) {
+					log.Error(std::string("Save Failed ") + e.what());
 					SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save Failed", e.what(), window->GetSDLWindow());
 				}
 			}
@@ -307,6 +357,31 @@ int main(int, char**) {
 				}
 			}
 
+			if (Has(Command::ReloadCatalog) && hasDocument) {
+				std::optional<AssetRef> ref;
+				const auto& assets = doc.catalog.data.assets;
+
+				if (editor.selectedAsset >= 0 && editor.selectedAsset < (int)assets.size()) {
+					ref = AssetRef{ assets[editor.selectedAsset].guid, assets[editor.selectedAsset].localId };
+				}
+
+				log.Info("Reloading Catalog...");
+				Uint64 s = SDL_GetTicksNS();
+
+				auto error = doc.ReloadCatalog();
+
+				if (!error) {
+					editor.selectedAsset = ref ? doc.catalog.IndexOf(*ref) : -1;
+
+					Uint64 e = SDL_GetTicksNS();
+					std::string es = GetElapsedTime(s, e);
+					log.Info("Catalog Reloaded" + es);
+				}
+				else {
+					log.Error(error.value());
+				}
+			}
+
 			if (!dragging && selectMode) {
 				if (Has(Command::Delete) && !editor.selection.IsEmpty()) {
 					doc.BeginEdit();
@@ -319,7 +394,7 @@ int main(int, char**) {
 				if (Has(Command::SelectAll)) {
 					std::map<int, std::vector<int>> m;
 				
-					for (int n : selectTool.SearchLayers(doc, editor)) {
+					for (int n : LayerPicking::SearchLayers(doc, editor)) {
 						const Layer& l = doc.map.layers[n];
 						if (!l.visible || l.cells.empty()) continue;
 
@@ -409,11 +484,28 @@ int main(int, char**) {
 			ImGui::DockSpaceOverViewport(0, nullptr, ImGuiDockNodeFlags_PassthruCentralNode);
 			
 			infoPanel.Draw(width, height, camera, input, doc.map.grid);
-			layerPanel.Draw(doc.map, editor, doc.catalog);
+
+			if (auto m = layerPanel.Draw(doc.map, editor, doc.catalog)) {
+				doc.BeginEdit();
+				doc.MoveLayer(m->from, m->to);
+				doc.EndEdit();
+
+				editor.selectedLayer = MovedIndex(editor.selectedLayer, m->from, m->to);
+				prevLayer = editor.selectedLayer;
+
+				std::map<int, std::vector<int>> moved;
+
+				for (auto& [layer, idx] : editor.selection.items) {
+					moved[MovedIndex(layer, m->from, m->to)] = std::move(idx);
+				}
+				editor.selection.Replace(std::move(moved));
+			}
+
 			palettePanel.Draw(doc.catalog, doc.map, editor, *texture);
 			warningPanel.Draw(doc, camera, editor);
 			newDialog.Draw();
 			mapSettingsDialog.Draw();
+			consolePanel.Draw(log);
 
 			imgui->DrawRender();
 

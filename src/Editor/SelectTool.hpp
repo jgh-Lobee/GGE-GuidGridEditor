@@ -3,6 +3,7 @@
 #include "EditorState.hpp"
 #include "Map/Document.hpp"
 #include "Camera/Camera.hpp"
+#include "LayerPicking.hpp"
 
 #include <glm/glm.hpp>
 #include <Input/input.hpp>
@@ -37,21 +38,6 @@ struct SelectTool {
 
 		return CellRect::GetCellRect(start, current);
 	}
-
-	std::vector<int> SearchLayers(const Document& doc, const EditorState& editor) const {
-		std::vector<int> ls;
-
-		if (editor.selectedLayer < 0) {
-			for (int i = 0; i < (int)doc.map.layers.size(); ++i) {
-				ls.push_back(i);
-			}
-		}
-		else {
-			ls.push_back(editor.selectedLayer);
-		}
-
-		return ls;
-	}
 	
 private:
 	bool dragging = false;
@@ -60,7 +46,7 @@ private:
 	glm::ivec2 current{ 0 };
 
 	void EndDragging(const Document& doc, EditorState& editor) {
-		std::vector<int> layers = SearchLayers(doc, editor);
+		std::vector<int> layers = LayerPicking::SearchLayers(doc, editor);
 		std::map<int, std::vector<int>> m;
 
 		if (start == current) {

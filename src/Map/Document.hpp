@@ -36,9 +36,12 @@ struct Document {
 	std::vector<std::string> warnings;
 	std::vector<OverlapWarning> overlapWarnings;
 
+
 	void OpenFile(const std::filesystem::path& p);  
+	std::optional<std::string> ReloadCatalog();
 
 	int AddLayer(const CatalogEntry& ce);
+	void MoveLayer(int from, int to);
 
 	void ApplyGridParam(const GridParams& params);
 
@@ -65,6 +68,8 @@ struct Document {
 
 	int FindInstance(int layer, glm::ivec2 cell) const;
 	std::vector<int> FindInstanceInRange(int layer, const CellRect& rect) const;
+
+	void AddMissingAssetWarnings();
 
 private:
 	void LoadCatalog();

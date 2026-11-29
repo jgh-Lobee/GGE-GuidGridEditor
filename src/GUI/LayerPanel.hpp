@@ -4,8 +4,15 @@
 #include "Editor/EditorState.hpp"
 #include <imgui.h>
 
+struct LayerMove {
+	int from = -1; 
+	int to = -1;
+};
+
 struct LayerPanel {
-	void Draw(GridMap& map, EditorState& editor, Catalog& catalog) {
+	std::optional<LayerMove> Draw(GridMap& map, EditorState& editor, Catalog& catalog) {
+		LayerMove lm;
+
 		float footer = editor.selectedLayer >= 0 ? ImGui::GetFrameHeightWithSpacing() * 5 : 0.f;
 
 		if (ImGui::Begin("Layers")) {
@@ -28,7 +35,7 @@ struct LayerPanel {
 				ImGui::TableSetupColumn("cells");
 				ImGui::TableHeadersRow();
 
-				for (int i = 0; i < (int)map.layers.size(); ++i) {
+				for (int i = (int)map.layers.size() - 1; i >= 0; --i) {
 					Layer& l = map.layers[i];
 
 					ImGui::PushID(i);
@@ -49,6 +56,24 @@ struct LayerPanel {
 							editor.selectedLayer = i;
 							editor.selectedAsset = catalog.IndexOf(l.asset);
 						}
+					}
+					
+					if (ImGui::BeginDragDropSource()) {
+						ImGui::SetDragDropPayload("GGE_Layer", &i, sizeof(int));
+						ImGui::TextUnformatted(l.id.c_str());
+
+						ImGui::EndDragDropSource();
+					}
+					if (ImGui::BeginDragDropTarget()) {
+						if (const auto* p = ImGui::AcceptDragDropPayload("GGE_Layer")) {
+							int from = *(const int*)p->Data;
+
+							if (from != i) {
+								lm = LayerMove{ from, i };
+							}
+						}
+
+						ImGui::EndDragDropTarget();
 					}
 
 					ImGui::TableSetColumnIndex(2);
@@ -84,5 +109,11 @@ struct LayerPanel {
 			}
 		}
 		ImGui::End();
+
+		if (lm.from == -1 || lm.to == -1) {
+			return std::nullopt;
+		}
+
+		return lm;
 	}
 };
