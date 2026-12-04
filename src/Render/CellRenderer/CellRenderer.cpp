@@ -1,6 +1,6 @@
 #include "CellRenderer.hpp"
 
-#include "Render/Shader/Shader.h"
+#include "Render/Shader/Shader.hpp"
 
 CellRenderer::CellRenderer()
 {

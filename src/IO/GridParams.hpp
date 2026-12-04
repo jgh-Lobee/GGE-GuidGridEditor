@@ -1,5 +1,8 @@
 #pragma once
 
+// Grid values edited in dialog. read from / write to map json.
+// json 파일을 읽은 후 수정한 그리드 값을 작성.
+
 #include "Map/GridMap.hpp"
 
 #include <array>
@@ -53,7 +56,19 @@ struct GridParams {
 	}
 
 	bool IsValid() const {
-		return cellSize[0] > 0 && cellSize[1] > 0 && cellGap[0] >= 0 && cellGap[1] >= 0;
+		return IsCellSizeValid() && IsCellGapValid() && IsPivotValid();
+	}
+
+	bool IsCellSizeValid() const {
+		return cellSize[0] > 0 && cellSize[1] > 0;
+	}
+
+	bool IsCellGapValid() const {
+		return cellGap[0] >= 0 && cellGap[1] >= 0;
+	}
+
+	bool IsPivotValid() const {
+		return pivot[0] >= 0 && pivot[0] <= 1 && pivot[1] >= 0 && pivot[1] <= 1;
 	}
 
 	void DrawFields() {
@@ -61,8 +76,18 @@ struct GridParams {
 		ImGui::InputScalarN("Cell Gap", ImGuiDataType_Double, cellGap.data(), 2, nullptr, nullptr, "%g");
 		ImGui::InputScalarN("Pivot", ImGuiDataType_Double, pivot.data(), 2, nullptr, nullptr, "%g");
 
-		if (!IsValid()) {
-			ImGui::TextColored(ImVec4(1, 0.3f, 0.3f, 1), "Cellsize must be bigger than 0, Cellgap must be 0 or bigger");
+		ImVec4 red(1, 0.3f, 0.3f, 1);
+
+		if (!IsCellSizeValid()) {
+			ImGui::TextColored(red, "Cell Size must be bigger than 0");
+		}
+
+		if (!IsCellGapValid()) {
+			ImGui::TextColored(red, "Cell Gap must be 0 or bigger");
+		}
+
+		if (!IsPivotValid()) {
+			ImGui::TextColored(red, "Pivot must be between 0 and 1");
 		}
 	}
 };

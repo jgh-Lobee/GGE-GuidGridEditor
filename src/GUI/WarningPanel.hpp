@@ -1,9 +1,13 @@
 #pragma once
 
+// Warning Window. load warnings about map, overlaps and dulplicate layer ids. A click on an overlap moves the camera to there.
+// 경고 창. 맵과 관련하여 겹침, 레이어 id 복제와 같은 내용을 띄움. 겹침 관련 내용 클릭 시 해당 위치로 이동
+
 #include "Camera/Camera.hpp"
 #include "Map/Document.hpp"
 #include "Editor/EditorState.hpp"
 
+#include <format>
 #include <imgui.h>
 #include <glm/glm.hpp>
 
@@ -13,7 +17,10 @@ struct WarningPanel {
 	void Draw(const Document& doc, Camera& camera, EditorState& editor) {
 		if (!open) return;
 
-		int total = (int)(doc.warnings.size() + doc.overlapWarnings.size());
+		glm::vec2 pv = doc.map.pivot;
+		bool pivotWarning = !(pv.x >= 0 && pv.x <= 1 && pv.y >= 0 && pv.y <= 1);
+
+		int total = (int)(doc.warnings.size() + doc.layerWarnings.size() + doc.overlapWarnings.size()) + (pivotWarning ? 1 : 0);
 
 		std::string title = "Warnings (" + std::to_string(total) + ")###Warnings";
 		if (ImGui::Begin(title.c_str(), &open)) {
@@ -33,9 +40,17 @@ struct WarningPanel {
 					ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, 0.8f, 0.3f, 1.f));
 					ImGui::TextWrapped("%s", msg.c_str());
 					ImGui::PopStyleColor();
-					};
+				};
+
+				if (pivotWarning) {
+					row("Map", std::format("Pivot ({}, {}) is out of range 0 ~ 1, Unity will clamp it. Fix it in Map Settings (Ctrl+Shift+M)", pv.x, pv.y));
+				}
 
 				for (const std::string& s : doc.warnings) {
+					row("Load", s);
+				}
+
+				for (const std::string& s : doc.layerWarnings) {
 					row("Load", s);
 				}
 

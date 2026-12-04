@@ -1,5 +1,8 @@
 #pragma once
 
+// Assets exported from Unity ('catalog.json')
+// Unity에서 내보낸 'catalog.json' 파일 에셋
+
 #include <glm/glm.hpp>
 #include <string>
 #include <vector>
@@ -17,6 +20,8 @@ struct CatalogEntry {
 	float pixelsPerUnit = 100.f;
 	glm::vec2 pixelSize{ 0 };
 	glm::vec2 spritePivot{ 0.5f };
+	
+	bool Placeable() const { return !placement.empty(); }
 };
 
 struct CatalogData {
@@ -34,6 +39,5 @@ struct Catalog {
 	const CatalogEntry* Find(const AssetRef& asset) const;
 	int IndexOf(const AssetRef& asset) const;
 };
-
 
 glm::ivec2 ResolveFootprint(const Layer& layer, const Catalog& catalog, const GridSetting& grid);

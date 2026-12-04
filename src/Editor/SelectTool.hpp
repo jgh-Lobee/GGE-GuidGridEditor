@@ -1,5 +1,8 @@
 #pragma once
 
+// Selection Tool. A click picks top instance. A drag selects by rectangle
+// 선택 도구. 클릭 시 가장 위에 있는 셀을 선택. 드래그 시 사각형 범위 내 모든 셀 선택
+
 #include "EditorState.hpp"
 #include "Map/Document.hpp"
 #include "Camera/Camera.hpp"

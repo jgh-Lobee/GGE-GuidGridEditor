@@ -1,5 +1,8 @@
 #pragma once
 
+// Commands and shortcuts
+// 입력 커맨드와 단축키
+
 #include <bitset>
 #include <imgui.h>
 #include <imgui_internal.h>

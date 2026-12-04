@@ -1,5 +1,8 @@
 #pragma once
 
+// Bresenham's line algorithm. Visit every cell on a straight line between cells. Fill gap when mouse moves fast while drawing.
+// 브레젠험 직선 알고리즘. 그리는 도중 마우스가 빠르게 움직일 때 틈이 생기는 것을 방지하기 위해 두 셀 사이를 모두 방문해서 채움.
+
 #include <glm/glm.hpp>
 #include <cstdlib>
 

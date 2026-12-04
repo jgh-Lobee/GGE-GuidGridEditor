@@ -1,5 +1,8 @@
 #pragma once
 
+// Mouse and keyboard states
+// 마우스, 키보드 상태 확인
+
 #include <SDL3/SDL.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>

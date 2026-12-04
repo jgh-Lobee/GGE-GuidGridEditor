@@ -1,4 +1,8 @@
 #pragma once
+
+// Default color for layer index (golden-ratio hue steps)
+// 각 레이어에게 부여할 기본 색상 설정
+
 #include <glm/glm.hpp>
 
 inline glm::vec3 HsvToRgb(float h, float s, float v) {

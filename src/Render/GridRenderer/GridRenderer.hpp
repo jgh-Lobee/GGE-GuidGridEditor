@@ -1,5 +1,8 @@
 #pragma once
 
+// Draws infinite grid on screen
+// 화면에 무한 그리드를 그림
+
 #include "Camera/Camera.hpp"
 #include "Map/GridMap.hpp"
 

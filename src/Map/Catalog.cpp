@@ -37,8 +37,7 @@ glm::ivec2 ResolveFootprint(const Layer& layer, const Catalog& catalog, const Gr
 
 	const CatalogEntry* ce = catalog.Find(layer.asset);
 
-	if (!ce || ce->pixelSize.x == 0) {
-		
+	if (!ce || ce->pixelSize.x == 0 || ce->pixelsPerUnit <= 0) {
 		return { 1, 1 };
 	}
 

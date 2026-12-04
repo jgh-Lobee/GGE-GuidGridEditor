@@ -1,5 +1,8 @@
 #pragma once
 
+// Palette Window. catalog assets with thumbnails and filter. A click selects the asset and ready to draw.
+// 팔레트 창. 카탈로그 내용을 썸네일, 검색과 함께 띄움. 클릭 시 에셋을 선택하고 그리기 가능.
+
 #include <imgui.h>
 #include <vector>
 #include <algorithm>
@@ -51,10 +54,14 @@ struct PalettePanel {
 
 							ImGui::PushID(i);
 							ImVec2 start = ImGui::GetCursorPos();
+							
+							ImGui::BeginDisabled(!ce.Placeable());
+
 							if (ImGui::Selectable("##row", editor.selectedAsset == i, ImGuiSelectableFlags_AllowOverlap, ImVec2(0, icon))) {
 								editor.selectedAsset = i;
 								editor.selectedLayer = layer;
 							}
+
 							ImGui::SetCursorPos(start);
 
 							Texture t = ce.thumbnail.empty() ? Texture{} : texture.GetTexture(catalog.dir / ce.thumbnail);
@@ -67,7 +74,10 @@ struct PalettePanel {
 								float scale = icon / (float)std::max(t.height, t.width);
 								ImVec2 size = { t.width * scale, t.height * scale };
 								ImVec2 min(cursor.x + (icon - size.x) * 0.5f, cursor.y + (icon - size.y) * 0.5f);
-								ImGui::GetWindowDrawList()->AddImage((ImTextureID)(intptr_t)t.id, min, ImVec2(min.x + size.x, min.y + size.y));
+
+								ImU32 tint = ImGui::GetColorU32(IM_COL32_WHITE);
+
+								ImGui::GetWindowDrawList()->AddImage((ImTextureID)(intptr_t)t.id, min, ImVec2(min.x + size.x, min.y + size.y), ImVec2(0, 0), ImVec2(1, 1), tint);
 							}
 
 							ImGui::SameLine();
@@ -75,6 +85,13 @@ struct PalettePanel {
 							ImGui::TextUnformatted(ce.name.c_str());
 							ImGui::TextDisabled(layer >= 0 ? "%s (in map)" : "%s", ce.type.c_str());
 							ImGui::EndGroup();
+							
+							ImGui::EndDisabled();
+
+							if (!ce.Placeable() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+								ImGui::SetTooltip("This is not a Sprite. Set Texture Type to Sprite in Unity");
+							}
+
 							ImGui::PopID();
 						}
 					}

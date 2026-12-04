@@ -1,5 +1,8 @@
 #pragma once
 
+// Map data settings. grid, layer, cell. same reference to Unity package
+// 맵 데이터 설정. 그리드, 레이어, 셀 관련. 유니티 패키지와 동일
+
 #include <glm/glm.hpp>
 #include <string>
 #include <vector>

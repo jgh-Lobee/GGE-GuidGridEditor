@@ -1,5 +1,8 @@
 #pragma once
 
+// Selected instances, stored as layer index -> instance indices
+// 선택된 셀 구조체. 레이어 인덱스 -> 셀 인덱스 로 저장
+
 #include <vector>
 #include <map>
 #include <algorithm>

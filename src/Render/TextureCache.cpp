@@ -1,4 +1,5 @@
 #include "TextureCache.hpp"
+#include "IO/FileIO.hpp"
 
 #include <SDL3/SDL.h>
 
@@ -15,18 +16,18 @@ Texture TextureCache::GetTexture(const std::filesystem::path& path)
         return it->second;
     }
 
-    size_t fileSize = 0;
-
-    auto file = SDL_LoadFile(key.c_str(), &fileSize);
-    if (!file) {
-        cache[key] = {};
-        return {};
+    std::string bytes;
+    
+    try {
+        bytes = FileIO::Read(path);
     }
+	catch (const std::exception&) {
+		cache[key] = {};
+		return {};
+	}
 
     int w = 0, h = 0, n = 0;
-    unsigned char* pixels = stbi_load_from_memory(static_cast<const stbi_uc*>(file), (int)fileSize, &w, &h, &n, 4);
-
-    SDL_free(file);
+    unsigned char* pixels = stbi_load_from_memory(reinterpret_cast<const stbi_uc*>(bytes.data()), (int)bytes.size(), &w, &h, &n, 4);
 
     if (!pixels) {
         cache[key] = {};

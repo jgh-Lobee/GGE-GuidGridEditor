@@ -1,5 +1,5 @@
-#include "GridRenderer.h"
-#include "Render/Shader/Shader.h"
+#include "GridRenderer.hpp"
+#include "Render/Shader/Shader.hpp"
 #include "Camera/Camera.hpp"
 
 #include <glad/glad.h>

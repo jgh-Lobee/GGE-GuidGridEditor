@@ -17,7 +17,7 @@ std::optional<std::filesystem::path> FileDialog::OpenGridMapDialog(SDL_Window* w
 	nfdresult_t res = NFD_OpenDialogU8_With(&outpath, &args);
 
 	if (res == NFD_CANCEL) return std::nullopt;
-	if (res == NFD_ERROR) throw std::runtime_error(NFD_GetError());
+	if (res == NFD_ERROR) throw std::runtime_error("Open dialog failed: " + std::string(NFD_GetError()));
 
 	std::filesystem::path p(reinterpret_cast<const char8_t*>(outpath));
 	NFD_FreePath(outpath);
@@ -46,7 +46,7 @@ std::optional<std::filesystem::path> FileDialog::SaveGridMapDialog(SDL_Window* w
 	nfdresult_t res = NFD_SaveDialogU8_With(&outpath, &args);
 
 	if (res == NFD_CANCEL) return std::nullopt;
-	if (res == NFD_ERROR) throw std::runtime_error(NFD_GetError());
+	if (res == NFD_ERROR) throw std::runtime_error("Save dialog failed: " + std::string(NFD_GetError()));
 
 	std::filesystem::path p(reinterpret_cast<const char8_t*>(outpath));
 	NFD_FreePath(outpath);

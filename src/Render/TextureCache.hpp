@@ -1,5 +1,8 @@
 #pragma once
 
+// Load Thumbnail images into GL texture
+// 썸네일 이미지를 GL 텍스쳐로 불러옴
+
 #include <filesystem>
 #include <glad/glad.h>
 #include <string>

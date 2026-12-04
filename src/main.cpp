@@ -1,25 +1,28 @@
+// Creates the window, renderers, panels, then runs the frame loop : input -> editor tools ->command (file, edit, view) -> render
+// 윈도우, 렌더러, 패널을 생성하고 프레임 단위로 실행. 입력 -> 에디터 도구 -> 파일 관련 명령(파일, 편집, 보기) -> 렌더링
+
 #include <SDL3/SDL_main.h>
 #include <glad/glad.h>
 
 #include <memory>
-#include <iostream>
 
-#include "Window/MainWindow.h"
+#include "Window/MainWindow.hpp"
 
 #include "IO/NFDGuard.hpp"
 #include "IO/FileDialog.hpp"
 #include "IO/GridMapIO.hpp"
+#include "IO/Utf8.hpp"
 
 #include "Camera/Camera.hpp"
 
-#include "Render/GridRenderer/GridRenderer.h"
+#include "Render/GridRenderer/GridRenderer.hpp"
 #include "Render/CellRenderer/CellRenderer.hpp"
 #include "Render/TextureCache.hpp"
 
 #include "Input/input.hpp"
 #include "Input/KeyMap.hpp"
 
-#include "GUI/ImGuiLayer.h"
+#include "GUI/ImGuiLayer.hpp"
 #include "GUI/InfoPanel.hpp"
 #include "GUI/LayerPanel.hpp"
 #include "GUI/MenuBar.hpp"
@@ -85,7 +88,7 @@ int ShowSavePrompt(SDL_Window* window, const char* message) {
 	return button;
 }
 
-bool ConfirmDiscardChanges(SDL_Window* window, Document& doc, const char* message) {
+bool ConfirmDiscardChanges(SDL_Window* window, Document& doc, Log& log, const char* message) {
 	if (!doc.dirty) return true;
 
 	switch (ShowSavePrompt(window, message)) {
@@ -95,7 +98,10 @@ bool ConfirmDiscardChanges(SDL_Window* window, Document& doc, const char* messag
 				return true;
 			}
 			catch (std::exception& e) {
-				SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save Failed", e.what(), window);
+				log.Error(std::string("Save failed: ") + e.what());
+				std::string error = Utf8::FromPath(doc.path.filename()) + "\n" + e.what();
+
+				SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save failed", error.c_str(), window);
 				return false;
 			}
 		case 1:
@@ -148,8 +154,6 @@ int main(int, char**) {
 		std::unique_ptr<CellRenderer> cell = std::make_unique<CellRenderer>();
 		std::unique_ptr<TextureCache> texture = std::make_unique<TextureCache>();
 		std::unique_ptr<ImGuiLayer> imgui = std::make_unique<ImGuiLayer>(window->GetSDLWindow(), window->GetSDLGLContext());
-
-		std::cout << "Running...\n";
 
 		bool hasDocument = false;
 
@@ -231,19 +235,27 @@ int main(int, char**) {
 			selectTool.Update(width, height, imgui->WantMouse(), input, editor, doc, camera);
 			movingTool.Update(width, height, imgui->WantMouse(), input, editor, doc, camera);
 
-			if (Has(Command::New) && ConfirmDiscardChanges(window->GetSDLWindow(), doc, "before creating a new file?")) {
+			if (Has(Command::New) && ConfirmDiscardChanges(window->GetSDLWindow(), doc, log, "before creating a new file?")) {
 				newDialog.Open(doc.source);
 			}
 
 			if (auto pa = newDialog.Created()) {
 				std::filesystem::path start = doc.path.empty() ? std::filesystem::path("NewGridMap.gridmap") : doc.path.parent_path() / "NewGridMap.gridmap";
+				std::optional<std::filesystem::path> p;
 
-				if (auto p = FileDialog::SaveGridMapDialog(window->GetSDLWindow(), start)) {
-					log.Info("Creating " + p->filename().string() + "...");
+				try {
+					p = FileDialog::SaveGridMapDialog(window->GetSDLWindow(), start);
+				}
+				catch (std::exception& e) {
+					log.Error(std::string("Create failed: ") + e.what());
+				}
+
+				if (p){
+					log.Info("Creating " + Utf8::FromPath(p->filename()) + "...");
 					Uint64 s = SDL_GetTicksNS();
 
 					try {
-						GridMapIO::SaveGridmap(*p, GridMap{}, GridMapIO::NewSource(*pa));
+						GridMapIO::SaveGridMap(*p, GridMap{}, GridMapIO::NewSource(*pa));
 						doc.OpenFile(*p);
 						editor.selectedLayer = -1;
 						editor.selectedAsset = -1;
@@ -251,12 +263,14 @@ int main(int, char**) {
 
 						Uint64 e = SDL_GetTicksNS();
 						std::string es = GetElapsedTime(s, e);
-						log.Info("Create Complete" + es);
+						log.Info("Created" + es);
 					}
 					catch (std::exception& e) {
-						log.Error(std::string("Create Failed ") + e.what());
+						log.Error(std::string("Create failed: ") + e.what());
 
-						SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "New Failed", e.what(), window->GetSDLWindow());
+						std::string error = Utf8::FromPath(p->filename()) + "\n" + e.what();
+
+						SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Create failed", error.c_str(), window->GetSDLWindow());
 					}
 				}
 			}
@@ -265,47 +279,57 @@ int main(int, char**) {
 				quitRequest = true;
 			}
 
-			if (quitRequest && ConfirmDiscardChanges(window->GetSDLWindow(), doc, "before exiting?")) {
+			if (quitRequest && ConfirmDiscardChanges(window->GetSDLWindow(), doc, log, "before exiting?")) {
 				running = false;
 			}
 
 			if (Has(Command::Open)) {
-				pendingOpen = FileDialog::OpenGridMapDialog(window->GetSDLWindow());
+				try {
+					pendingOpen = FileDialog::OpenGridMapDialog(window->GetSDLWindow());
+				}
+				catch (std::exception& e) {
+					log.Error(std::string("Open failed: ") + e.what());
+				}
 			}
 
-			if (pendingOpen && !ConfirmDiscardChanges(window->GetSDLWindow(), doc, "before opening another file?")) {
+			if (pendingOpen && !ConfirmDiscardChanges(window->GetSDLWindow(), doc, log, "before opening another file?")) {
 				pendingOpen.reset();
 			}
 
 			if (pendingOpen && pendingOpen->extension() != ".gridmap") {
-				SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Open Failed", "not a .gridmap file", window->GetSDLWindow());
+
+				std::string error = Utf8::FromPath(pendingOpen->filename()) + " is not a .gridmap file";
+				SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Open failed", error.c_str(), window->GetSDLWindow());
 				pendingOpen.reset();
 			}
 
 			if (pendingOpen) {
-				log.Info("Opening " + pendingOpen->filename().string() + "...");
+				log.Info("Opening " + Utf8::FromPath(pendingOpen->filename()) + "...");
 				Uint64 s = SDL_GetTicksNS();
 
 				try {
 					doc.OpenFile(*pendingOpen);
 					editor.selectedLayer = -1;
 					editor.selectedAsset = -1;
+					hasDocument = true;
 
 					Uint64 e = SDL_GetTicksNS();
 					std::string es = GetElapsedTime(s, e);
-					log.Info("Open Complete" + es);
+					log.Info("Opened" + es);
 				}
 				catch (const std::exception& e) {
-					log.Error(std::string("Open Failed ") + e.what());
-					SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Open Failed", e.what(), window->GetSDLWindow());
+					log.Error(std::string("Open failed: ") + e.what());
+
+					std::string error = Utf8::FromPath(pendingOpen->filename()) + "\n" + e.what();
+
+					SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Open failed", error.c_str(), window->GetSDLWindow());
 				}
 
 				pendingOpen.reset();
-				hasDocument = true;
 			}
 
 			if (Has(Command::Save) && !doc.path.empty()) {
-				log.Info("Saving " + doc.path.filename().string() + "...");
+				log.Info("Saving " + Utf8::FromPath(doc.path.filename()) + "...");
 				Uint64 s = SDL_GetTicksNS();
 				 
 				try {
@@ -313,30 +337,43 @@ int main(int, char**) {
 
 					Uint64 e = SDL_GetTicksNS();
 					std::string es = GetElapsedTime(s, e);
-					log.Info("Save Completed" + es);
+					log.Info("Saved" + es);
 				}
 				catch (std::exception& e) {
-					log.Error(std::string("Save Failed ") + e.what());
-					SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save Failed", e.what(), window->GetSDLWindow());
+					log.Error(std::string("Save failed: ") + e.what());
+
+					std::string error = Utf8::FromPath(doc.path.filename()) + "\n" + e.what();
+
+					SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save failed", error.c_str(), window->GetSDLWindow());
 				}
 			}
 
 			if (Has(Command::SaveAs) && !doc.path.empty()) {
 				try {
-					if (auto p = FileDialog::SaveGridMapDialog(window->GetSDLWindow(), doc.path)) {
-						log.Info("Saving As " + p->filename().string() + "...");
-						Uint64 s = SDL_GetTicksNS();
+					auto p = FileDialog::SaveGridMapDialog(window->GetSDLWindow(), doc.path);
+					
+					if (p) {
+						try {
+							log.Info("Saving As " + Utf8::FromPath(p->filename()) + "...");
+							Uint64 s = SDL_GetTicksNS();
 
-						doc.SaveAs(*p);
+							doc.SaveAs(*p);
 
-						Uint64 e = SDL_GetTicksNS();
-						std::string es = GetElapsedTime(s, e);
-						log.Info("Save Completed" + es);
+							Uint64 e = SDL_GetTicksNS();
+							std::string es = GetElapsedTime(s, e);
+							log.Info("Saved" + es);
+						}
+						catch (std::exception& e) {
+							log.Error(std::string("Save failed: ") + e.what());
+
+							std::string error = Utf8::FromPath(p->filename()) + "\n" + e.what();
+
+							SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save failed", error.c_str(), window->GetSDLWindow());
+						}
 					}
 				}
 				catch (std::exception& e) {
-					log.Error(std::string("Save Failed ") + e.what());
-					SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save Failed", e.what(), window->GetSDLWindow());
+					log.Error(std::string("Save failed: ") + e.what());
 				}
 			}
 
@@ -350,7 +387,7 @@ int main(int, char**) {
 
 			if (!dragging && Has(Command::Redo)) {
 				doc.Redo(editor.selectedLayer);
-				editor.selection.Clear();
+				editor.selection.Clear();	
 			}
 
 			if (!dragging) {
@@ -382,11 +419,22 @@ int main(int, char**) {
 
 					Uint64 e = SDL_GetTicksNS();
 					std::string es = GetElapsedTime(s, e);
-					log.Info("Catalog Reloaded" + es);
+					log.Info("Catalog reloaded" + es);
 				}
 				else {
 					log.Error(error.value());
 				}
+			}
+
+			if (!dragging && editor.selectedLayer >= 0 && ((Has(Command::Delete) && layerPanel.focused) || layerPanel.deleteRequested)) {
+				doc.BeginEdit();
+				doc.RemoveLayer(editor.selectedLayer);
+				doc.EndEdit();
+
+				editor.selectedLayer = -1;
+				editor.selectedAsset = -1;
+				prevLayer = -1;
+				editor.selection.Clear();
 			}
 
 			if (!dragging && selectMode) {
@@ -411,6 +459,8 @@ int main(int, char**) {
 					}
 
 					editor.selection.Replace(std::move(m));
+
+					ImGui::SetWindowFocus(nullptr);
 				}
 				if (Has(Command::ClearSelection)) editor.selection.Clear();
 
@@ -444,8 +494,7 @@ int main(int, char**) {
 			std::string newtitle = "GuidGridEditor";
 
 			if (!doc.path.empty()) {
-				std::u8string name = doc.path.filename().u8string();
-				newtitle = (doc.dirty ? "*" : "") + std::string(reinterpret_cast<const char*>(name.c_str())) + " - GuidGridEditor";
+				newtitle = (doc.dirty ? "*" : "") + Utf8::FromPath(doc.path.filename()) + " - GuidGridEditor";
 			}
 
 			if (title != newtitle) {
@@ -530,11 +579,10 @@ int main(int, char**) {
 
 	}
 	catch (const std::exception& e) {
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "GGE", e.what(), nullptr);
+		std::string error = e.what() + std::string("\n\nGGE will close");
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "GGE - Fatal error", error.c_str(), nullptr);
 		return 1;
 	}
-
-	std::cout << "\nExit";
 
 	return 0;
 }

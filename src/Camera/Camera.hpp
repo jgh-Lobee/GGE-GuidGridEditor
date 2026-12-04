@@ -1,5 +1,8 @@
 #pragma once
 
+// 2D orthographic camera. Pan, zoom, screen <-> world conversion
+// 2D 카메라. 카메라 이동, 줌, 화면 <-> 월드 좌표 변환
+
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>

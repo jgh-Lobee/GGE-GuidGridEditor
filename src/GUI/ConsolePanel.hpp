@@ -1,5 +1,8 @@
 #pragma once
 
+// Console window. Lists the log.
+// 콘솔창. 로그 내용을 띄움
+
 #include "Editor/Log.hpp"
 
 #include <imgui.h>

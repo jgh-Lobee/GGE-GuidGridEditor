@@ -1,5 +1,8 @@
 #pragma once
 
+// Layer Window.
+// 레이어 창.
+
 #include "Map/GridMap.hpp"
 #include "Editor/EditorState.hpp"
 #include <imgui.h>
@@ -11,8 +14,13 @@ struct LayerMove {
 
 struct LayerPanel {
 	bool open = true;
+	bool focused = false;
+	bool deleteRequested = false;
 
 	std::optional<LayerMove> Draw(GridMap& map, EditorState& editor, Catalog& catalog) {
+		focused = false;
+		deleteRequested = false;
+
 		if (!open) return std::nullopt;
 
 		LayerMove lm;
@@ -20,7 +28,9 @@ struct LayerPanel {
 		float footer = editor.selectedLayer >= 0 ? ImGui::GetFrameHeightWithSpacing() * 5 : 0.f;
 
 		if (ImGui::Begin("Layers", &open)) {
-			if (ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsAnyItemHovered()) {
+			focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+
+			if (ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_NoPopupHierarchy) && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsAnyItemHovered()) {
 				editor.selectedLayer = -1;
 			}
 
@@ -60,6 +70,26 @@ struct LayerPanel {
 							editor.selectedLayer = i;
 							editor.selectedAsset = catalog.IndexOf(l.asset);
 						}
+					}
+
+					if (ImGui::BeginPopupContextItem("layer_menu")) {
+						editor.selectedLayer = i;
+						editor.selectedAsset = catalog.IndexOf(l.asset);
+
+						if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+							ImGui::CloseCurrentPopup();
+						}
+
+						if (ImGui::IsKeyPressed(ImGuiKey_Delete)) {
+							deleteRequested = true;
+							ImGui::CloseCurrentPopup();
+						}
+
+						if (ImGui::MenuItem("Delete", "Delete")) {
+							deleteRequested = true;
+						}
+
+						ImGui::EndPopup();
 					}
 					
 					if (ImGui::BeginDragDropSource()) {

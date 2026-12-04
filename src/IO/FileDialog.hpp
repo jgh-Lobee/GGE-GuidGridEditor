@@ -1,5 +1,8 @@
 #pragma once
 
+// Open / Save for '.gridmap' files
+// '.gridmap' 형식의 파일을 열기, 저장
+
 #include <optional>
 #include <filesystem>
 #include <SDL3/SDL.h>

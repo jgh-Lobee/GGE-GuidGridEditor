@@ -1,5 +1,8 @@
 #pragma once
 
+// Info Panel for debug. mouse in screen, world, cell coord. Whether it in a cell gap, window size, camera zoom, offset, FPS
+// 디버깅 용 창. 마우스 화면, 월드, 셀 좌표. cell gap 에 있는지 여부, 창 크기, 카메라 줌, 오프셋, FPS
+
 #include "Camera/Camera.hpp"
 #include "Input/input.hpp"
 #include "Map/GridMap.hpp"

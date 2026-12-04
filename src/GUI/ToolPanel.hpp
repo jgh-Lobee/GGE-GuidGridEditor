@@ -1,5 +1,8 @@
 #pragma once
 
+// Tool bar on the left.
+// 왼쪽 도구 바.
+
 #include "Editor/EditorState.hpp"
 
 #include <imgui.h>

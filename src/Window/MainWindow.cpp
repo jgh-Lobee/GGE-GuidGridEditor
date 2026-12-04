@@ -1,4 +1,4 @@
-#include "MainWindow.h"
+#include "MainWindow.hpp"
 
 #include <glad/glad.h>
 #include <stdexcept>
@@ -6,29 +6,27 @@
 MainWindow::MainWindow() {
 
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
-		throw std::runtime_error(SDL_GetError());
+		throw std::runtime_error("SDL init failed: " + std::string(SDL_GetError()));
 	}
 
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
-	window = SDL_CreateWindow("Title", 1280, 720, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+	window = SDL_CreateWindow("GGE", 1600, 900, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED);
 
-	SDL_SetWindowPosition(window, 250, 250);
-	
 	if (!window) {
-		throw std::runtime_error(SDL_GetError());
+		throw std::runtime_error("Window creation failed: " + std::string(SDL_GetError()));
 	}
 
 	glContext = SDL_GL_CreateContext(window);
 
 	if (!glContext) {
-		throw std::runtime_error(SDL_GetError());
+		throw std::runtime_error("OpenGL 3.3 context creation failed: " + std::string(SDL_GetError()));
 	}
 
 	if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(SDL_GL_GetProcAddress))) {
-		throw std::runtime_error("Failed To Load OpenGL");
+		throw std::runtime_error("OpenGL load failed");
 	}
 }
 

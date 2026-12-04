@@ -1,0 +1,173 @@
+# GGE (GuidGridEditor)
+
+[English](README.md) | [한국어](README_ko.md)
+
+## 개요
+
+![0](docs/img/main.png)
+
+Unity 2D 프로젝트의 맵을 Unity 밖에서 그릴 수 있는 에디터입니다.
+
+## 요구 사항
+- Windows 10 / 11 (x64)
+- OpenGL 3.3 을 지원하는 그래픽 드라이버
+- Unity 6000.3 이상 + GridMap for GGE 패키지 0.1.0
+
+## 사용 흐름
+```
+Unity  Tools/GridMap/Export Catalog -> <프로젝트>/GridMapCache/catalog.json + thumbs/
+
+GGE    카탈로그를 읽어 맵을 편집        -> Assets/.../*.gridmap 저장
+
+Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Objects.prefab
+```
+
+
+## 설치
+1. [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases)에서 GGE-0.1.0-win64.zip 을 받아 압축을 풀어줍니다.
+
+2. GGE.exe 를 실행합니다.
+
+- Unity 프로젝트 안에서 패키지를 별도로 설치합니다.
+
+## 사용 방법
+1. [Unity 패키지](https://github.com/jgh-Lobee/GGE_Package) 링크에 들어간 후 안내에 따라 패키지를 설치합니다.
+
+2. Unity 에디터 메뉴바에서 Tools/GridMap/Export Catalog를 누릅니다.
+
+    잠시 후 카탈로그가 저장되며 자동으로 폴더가 열립니다.
+
+    ![1](docs/img/1_export.png)
+
+3. GGE를 실행해 File->New... 를 누르고 셀 크기를 지정합니다.
+    - Cell Size : 배치 영역 셀의 크기
+    - Cell Gap : 셀 사이의 간격
+    - Pivot(0 ~ 1) : Unity로 보냈을 때 프리팹의 기준점 (칠해진 칸 전체 영역 기준 0, 0일 때 왼쪽 하단, 0.5, 0.5일 때 가운데)
+
+    ![3](docs/img/4_2_new_grid.png)
+
+4. 팔레트에서 에셋을 선택 후 맵을 그리고 Unity 프로젝트의 Assets 폴더에 저장합니다 (Ctrl+S).
+
+5. 저장 후 Unity 에디터에서 .gridmap 파일 선택 후 **Generate Prefabs** 를 누릅니다.
+생성이 완료되면 새로운 폴더가 만들어지고 해당 폴더 안에 프리팹이 생성됩니다.
+
+    ![4](docs/img/8_generate.png)
+
+6. 만들어진 프리팹을 확인한 후 씬에 배치합니다.
+
+    ![5](docs/img/9_placeScene.png)
+
+
+> Unity에서 에셋이 추가되거나 변경되었다면 Export Catalog를 다시 실행하고 GGE에서 File->Reload Catalog(F5)를 눌러 다시 불러와야 합니다.
+
+## 기능
+### 화면 구성
+
+아래 창들은 메뉴바의 Window에서 켜고 끌 수 있습니다.
+
+![6](docs/img/3_panels_num.png)
+
+### 1. 도구(Tool)
+- M: 이동 도구
+- B: 그리기/지우기 도구
+- S: 선택 도구
+
+그리기 / 지우기
+
+![7](docs/img/1_drawerase.gif)
+
+선택 후 끌어서 이동
+
+![8](docs/img/3_selectmove.gif)
+
+### 2. 정보(Info)
+- 마우스 위치
+- 창 크기
+- 마우스 월드 위치
+- 마우스 셀 위치
+- 마우스 셀 사이 위치 여부 (Cell Gap이 0보다 클 때)
+- 카메라 줌
+- 카메라 오프셋
+- FPS
+
+### 3. 4. 레이어(Layer), 팔레트(Palette)
+- 팔레트 창에 카탈로그 내용(Unity 프로젝트 내 에셋)이 들어갑니다.
+
+- 검색으로 에셋을 찾을 수 있습니다.
+    - floor 또는 unknown이 포함된 에셋
+        - ![10](docs/img/search_flun.png)
+    - u 가 포함된 에셋을 제외
+        - ![11](docs/img/search_exu.png)
+
+- 팔레트에서 에셋을 선택해 배치하면 자동으로 레이어가 생성됩니다. 레이어는 에셋별로 생성됩니다.
+
+- 레이어를 선택하고 Delete 키를 누르거나, 우클릭 후 Delete를 눌러 레이어를 삭제할 수 있습니다.
+
+- 레이어 드래그 앤 드롭으로 위치를 바꿀 수 있습니다. 위에 있는 레이어가 앞에 그려지며, Unity에서는 타일 레이어의 Sorting Order가 적용됩니다.
+
+
+레이어를 드래그해서 가장 위로 옮기는 중
+
+![12](docs/img/layerdrag.gif)
+
+### 5. 콘솔(Console)
+
+- 열기, 저장, 카탈로그 불러오기 기록과 오류가 표시됩니다.
+
+### 6. 경고(Warning)
+- 현재 맵에서 Unity로 보낼 때 문제가 될 수 있는 내용이 표시됩니다.
+
+    - **Map** : Pivot이 0 ~ 1 범위를 벗어난 경우 (파일을 직접 수정한 경우 등).
+        - Unity에서는 0 ~ 1로 잘려서 적용됩니다. 맵 설정(Ctrl+Shift+M)에서 고칠 수 있습니다.
+
+    - **Load** : 카탈로그에 없는 에셋, Sprite가 아닌 에셋, 카탈로그를 찾지 못한 경우.
+        - 에셋의 경우 Unity에서 카탈로그를 다시 Export한 후 File->Reload Catalog(F5)를 누르면 해결됩니다.
+        - 카탈로그를 찾지 못한 경우 새로 생성한 맵이 Unity 프로젝트의 Assets 폴더 안에 있는지, Export Catalog를 실행했는지 확인합니다.
+
+    - **Overlap** : 같은 종류(타일끼리, 오브젝트끼리)의 레이어에 같은 칸에 놓인 셀이 있는 경우.
+        - 항목을 누르면 해당 위치로 이동합니다.
+        - 다른 종류가 같은 칸에 놓인 것은 경고하지 않습니다.
+
+    - **Duplicate id** : 같은 종류 안에 이름이 같은 레이어가 있는 경우.
+        - Unity에서 하나로 합쳐지므로 의도하지 않은 경우 이름을 바꿔야 합니다.
+
+## 조작
+### 마우스
+| 입력 | 동작 |
+|---|---|
+|휠| 확대/축소 (커서 기준)|
+|휠 클릭 드래그| 화면 이동|
+|좌클릭 (그리기)| 칠하기|
+|우클릭 (그리기)| 지우기|
+|좌클릭 (선택/이동)| 사각형 선택, 끌어서 이동|
+
+### 키보드
+| 입력 | 동작 |
+|---|---|
+|Ctrl+N / Ctrl+O| 새 맵 / 열기 |
+|Ctrl+S / Ctrl+Shift+S| 저장 / 다른 이름으로 저장 |
+|Ctrl+Z| 실행 취소 |
+|Ctrl+Shift+Z / Ctrl+Y| 다시 실행 |
+|Ctrl+T| 썸네일 표시 전환 |
+|Ctrl+Shift+M| 맵 설정 (Cell Size, Cell Gap, Pivot) |
+|F5| 카탈로그 다시 불러오기 |
+|B / S / M| 그리기 / 선택 / 이동 도구 |
+|Ctrl+A / Esc| 모두 선택 / 선택 해제|
+|Delete| 선택한 셀 삭제 |
+|Delete (레이어 창 사용 중에 레이어 선택)| 선택한 레이어 삭제 |
+|방향키| 선택한 셀을 한 칸씩 이동|
+
+## 참고 사항
+- 하나의 레이어에 하나의 에셋만 사용합니다.
+- Sprite가 아닌 텍스처는 팔레트에서 회색으로 표시되며 배치할 수 없습니다.
+- 카탈로그는 자동으로 갱신되지 않으므로 Unity에서 다시 내보낸 후 수동으로 갱신해야 합니다.
+- Pivot은 칠한 칸 전체 범위 기준으로, 범위가 바뀌면 프리팹 원점도 바뀔 수 있습니다.
+- 0.1.0은 Windows용 실행 파일만 제공하며, Windows 10 / 11 에서만 테스트되었습니다.
+
+## 주의 사항
+- **GridMapCache/thumbs 폴더 내부 이미지는 Unity가 만든 미리보기 이미지로, 원본은 아니지만 해당 에셋의 모습을 그대로 나타냅니다. GridMapCache 폴더는 언제든 다시 만들 수 있으므로 공유해야 하는 경우 프로젝트의 .gitignore 에 /GridMapCache/ 를 추가하는 식으로 해당 폴더는 제외하는 것을 권장합니다.**
+
+## 라이선스
+GGE는 MIT License 하에 배포됩니다. [LICENSE](LICENSE) 파일을 참고 바랍니다.
+
+서드파티 라이선스는 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md) 파일을 참고 바랍니다.

@@ -1,4 +1,8 @@
 #pragma once
+
+// Main Menu Bar.
+// 메인 메뉴 바.
+
 #include <imgui.h>
 #include <span>
 

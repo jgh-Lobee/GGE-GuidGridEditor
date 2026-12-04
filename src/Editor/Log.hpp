@@ -1,5 +1,8 @@
 #pragma once
 
+// Time-Stamped message (info, warning, error) shown in console panel
+// Console 패널에서 보이는 타임 스탬프 메시지
+
 #include <string>
 #include <vector>
 #include <format>

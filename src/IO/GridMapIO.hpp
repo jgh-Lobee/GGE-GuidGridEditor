@@ -1,16 +1,17 @@
 #pragma once
 
+// Reads and write '.gridmap' files.
+// '.gridmap' 형식의 파일을 읽고 작성
+
 #include "Map/GridMap.hpp"
 #include "GridParams.hpp"
 
-#include <fstream>
 #include <filesystem>
 #include <nlohmann/json.hpp>
 #include <array>
 
-
 namespace GridMapIO {
-	void SaveGridmap(const std::filesystem::path& path, const GridMap& map, const nlohmann::ordered_json& source);
+	void SaveGridMap(const std::filesystem::path& path, const GridMap& map, const nlohmann::ordered_json& source);
 	GridMap LoadGridMap(const std::filesystem::path& path, nlohmann::ordered_json& source);
 	nlohmann::ordered_json NewSource(const GridParams& params);
 

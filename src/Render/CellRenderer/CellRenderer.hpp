@@ -1,5 +1,8 @@
 #pragma once
 
+// Draws all about cells
+// 셀 관련된 모든 내용을 화면에 그림
+
 #include <glm/glm.hpp>
 #include <glad/glad.h>
 #include <vector>

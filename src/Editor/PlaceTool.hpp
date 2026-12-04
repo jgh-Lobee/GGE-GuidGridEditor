@@ -1,5 +1,8 @@
 #pragma once
 
+// Draw Tool. Left drag places the selected asset, right drag erases.
+// 그리기 도구. 좌클릭으로 배치하고 우클릭으로 삭제
+
 #include "EditorState.hpp"
 #include "Map/Document.hpp"
 #include "Camera/Camera.hpp"
@@ -42,7 +45,7 @@ struct PlaceTool {
 		if (cell == lastCell) return; // don't update on the same cell
 
 		int layer = place ? PlaceTarget(doc, editor) : editor.selectedLayer;
-
+		
 		glm::ivec2 from = lastCell == INITIAL_CELL_POS ? cell : lastCell;
 
 		Bresenham::ForEachCellOnLine(from, cell, [&](glm::ivec2 c) {
@@ -69,6 +72,8 @@ struct PlaceTool {
 		}
 		else if (editor.selectedAsset >= 0 && editor.selectedAsset < (int)assets.size()) {
 			const CatalogEntry& ce = assets[editor.selectedAsset];
+
+			if (!ce.Placeable()) return std::nullopt;
 
 			AssetRef ref = { ce.guid, ce.localId };
 
@@ -106,6 +111,8 @@ private:
 		if (editor.selectedAsset < 0 || editor.selectedAsset >= (int)asset.size()) return -1;
 
 		const CatalogEntry& ce = asset[editor.selectedAsset];
+
+		if (!ce.Placeable()) return -1;
 
 		int existing = FindLayer(doc.map, AssetRef{ ce.guid, ce.localId });
 

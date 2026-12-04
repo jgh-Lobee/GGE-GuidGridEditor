@@ -1,24 +1,13 @@
-#include "Shader.h"
+#include "Shader.hpp"
+#include "IO/Utf8.hpp"
+#include "IO/FileIO.hpp"
 
 #include <SDL3/SDL.h>
-#include <fstream>
-#include <sstream>
 #include <stdexcept>
 
 namespace {
 	std::string ReadFile(const std::string& path) {
-		std::string fullPath = std::string(SDL_GetBasePath()) + path;
-		
-		std::ifstream file(fullPath);
-
-		if (!file) {
-			throw std::runtime_error("Cannot open Shader: " + fullPath);
-		}
-
-		std::stringstream ss;
-		ss << file.rdbuf();
-
-		return ss.str();
+		return FileIO::Read(Utf8::ToPath(std::string(SDL_GetBasePath()) + path));
 	}
 
 	GLuint Compile(GLenum type, const std::string& source, const std::string& path) {
@@ -37,7 +26,7 @@ namespace {
 			glGetShaderInfoLog(s, sizeof(log), nullptr, log);
 
 			glDeleteShader(s);
-			throw std::runtime_error(path + "\n" + log);
+			throw std::runtime_error("Shader compile failed: " + path + "\n" + log);
 		}
 
 		return s;
@@ -66,7 +55,7 @@ GLuint Shader::Load(const std::string& vertPath, const std::string& fragPath)
 
 		glDeleteProgram(program);
 
-		throw std::runtime_error(std::string("Link Failed\n") + log);
+		throw std::runtime_error(std::string("Shader link failed: ") + vertPath + " + " + fragPath + "\n" + log);
 	}
 
 	return program;

@@ -1,5 +1,8 @@
 #pragma once
 
+// Search Layers(current layer or all) and pick top-most instance cell.
+// 현재 레이어 혹은 전체 레이어를 찾고 가장 위쪽에 올라온 것을 선택
+
 #include "Map/Document.hpp"
 #include "Editor/EditorState.hpp"
 

@@ -1,1 +1,171 @@
-# GGE-GuidGridEditor
+# GGE (GuidGridEditor)
+
+[English](README.md) | [한국어](README_ko.md)
+
+## Overview
+
+![0](docs/img/main.png)
+
+GGE is an editor for drawing Unity 2D maps outside of Unity.
+
+## Requirements
+- Windows 10 / 11 (x64)
+- A graphics driver that supports OpenGL 3.3
+- Unity 6000.3 or later + GridMap for GGE package 0.1.0
+
+## Workflow
+```
+Unity  Tools/GridMap/Export Catalog -> <Project>/GridMapCache/catalog.json + thumbs/
+
+GGE    Edit the map using the catalog        -> Save Assets/.../*.gridmap
+
+Unity  import .gridmap             -> *_Generated/*_Tiles.prefab, *_Objects.prefab
+```
+
+
+## Installation
+1. Download GGE-0.1.0-win64.zip from [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases) and extract it.
+
+2. Run GGE.exe.
+
+- Install the Unity package separately in your Unity project.
+
+## Getting Started
+1. Open the [Unity package](https://github.com/jgh-Lobee/GGE_Package) page and follow its installation guide to install the package.
+
+2. In the Unity Editor menu bar, click Tools/GridMap/Export Catalog.
+
+    The catalog is saved and later its folder opens automatically.
+
+    ![1](docs/img/1_export.png)
+
+3. Run GGE, click File->New... and set up the grid
+    - Cell Size : The size of each cell
+    - Cell Gap : The space between cells
+    - Pivot(0 ~ 1) : The origin of prefab in Unity. Relative to the area of all painted cells (0, 0 is the bottom-left, and 0.5, 0.5 is the center)
+
+    ![3](docs/img/4_2_new_grid.png)
+
+4. Pick an asset from Palette, paint the map, and save it **inside the Assets folder of your Unity project** (Ctrl+S).
+
+5. In the Unity Editor, select the .gridmap file and click **Generate Prefabs**.
+    A new folder is created next to the file, and the prefabs are generated in it.
+
+    ![4](docs/img/8_generate.png)
+
+6. Check the generated prefabs and place them in your scene.
+
+    ![5](docs/img/9_placeScene.png)
+
+
+> If you add or change assets in Unity, run Export Catalog again and click File->Reload Catalog (F5) in GGE.
+
+## Features
+### Layout
+
+Each window below can be shown or hidden from the Window menu.
+
+![6](docs/img/3_panels_num.png)
+
+### 1. Tool
+- M: Move tool
+- B: Draw / Erase tool
+- S: Select tool
+
+Draw and erase
+
+![7](docs/img/1_drawerase.gif)
+
+Select and drag to move
+
+![8](docs/img/3_selectmove.gif)
+
+### 2. Info
+- Mouse position
+- Window size
+- Mouse world position
+- Mouse cell position
+- Whether the mouse is in a cell gap (when Cell Gap is greater than 0)
+- Camera zoom
+- Camera offset
+- FPS
+
+### 3. 4. Layer, Palette
+- The Palette lists the catalog (the assets in your Unity project).
+
+- You can search for assets.
+    - Assets that contain floor or unknown
+        - ![10](docs/img/search_flun.png)
+    - Exclude Assets that contain u
+        - ![11](docs/img/search_exu.png)
+
+- When you place an asset from the Palette, a layer is created automatically. Each asset gets its own layer.
+
+- Drag and drop layers to reorder them. Higher layers are drawn in front, and in Unity the order becomes the Sorting Order of tile layers.
+
+- To delete layer, select it and press Delete, or right-click it and choose Delete.
+
+Dragging a layer to the top
+
+![12](docs/img/layerdrag.gif)
+
+### 5. Console
+
+- Shows the history and errors of opening, saving, and loading the catalog.
+
+### 6. Warning
+- Shows problems that may occur when the map is sent to Unity.
+
+    - **Map** : Pivot is outside 0 ~ 1 (for example in a file edited by hand).
+        - Unity clamps it to 0 ~ 1. Fix it in Map Settings (Ctrl+Shift+M).
+    - **Load** : An asset not in the catalog, an asset that is not a Sprite, or a catalog that cannot be found.
+        - For assets, export the catalog again in Unity and click File->Reload Catalog(F5)
+        - If the catalog cannot be found, check that the map is inside the Assets folder of your Unity project, and Export Catalog has been run.
+
+    - **Overlap** : Cells of layers of the same kind (tile with tile, object with object) are placed on the same cell position.
+        - Click the item to move to that position.
+        - Layers of different kinds on the same cells are not reported.
+
+    - **Duplicate id** : Two layers of the same kind have the same name.
+        - Unity merges that into one, so rename one unless this is intended.
+
+## Controls
+### Mouse
+| Input | Action |
+|---|---|
+|Wheel| Zoom in / out (at the cursor) |
+|Middle-drag| Pan |
+|Left-click (Draw)| Paint |
+|Right-click (Draw)| Erase |
+|Left-click (Select / Move)| Box select, drag to move |
+
+### Keyboard
+| Input | Action |
+|---|---|
+|Ctrl+N / Ctrl+O| New map / Open |
+|Ctrl+S / Ctrl+Shift+S| Save / Save As |
+|Ctrl+Z| Undo |
+|Ctrl+Shift+Z / Ctrl+Y| Redo |
+|Ctrl+Shift+M| Map Settings (Cell Size, Cell Gap, Pivot) |
+|Ctrl+T| Toggle Thumbnails |
+|F5| Reload catalog |
+|B / S / M| Draw / Select / Move |
+|Ctrl+A / Esc| Select all / Clear selection |
+|Delete| Delete selected cells |
+|Delete (Layer selected on layer window focused)| Delete selected layer |
+|Arrow keys| Move selected cells by one cell|
+
+## Notes
+- Each layer uses only one asset.
+- Textures that are not Sprites are shown in gray in the Palette and cannot be placed.
+- The catalog does not update automatically. Export it again in Unity and reload it in GGE.
+- Pivot is based on the area of all painted cells, so the prefab origin can change when that area changes.
+- Version 0.1.0 provides a Windows executable only and has been tested only on Windows 10 / 11.
+
+## Caution
+- **The images in GridMapCache/thumbs are previews made by Unity. They are not the original files, but they show what your assets look like. GridMapCache can be regenerated at any time, so we recommend excluding it when sharing your project, for example by adding /GridMapCache/ to your .gitignore.**
+
+## License
+GGE is distributed under the MIT License. See [LICENSE](LICENSE).
+
+For third party licenses, see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md).

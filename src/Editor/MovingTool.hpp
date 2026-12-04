@@ -1,5 +1,8 @@
 #pragma once
 
+// Move Tool. A press picks the instance under mouse(or keep the selection), dragging shows ghost
+// 이동 도구. 마우스 아래 셀 혹은 선택된 셀들을 드래그로 움직이고 잔상을 보여줌.
+
 #include "Input/input.hpp"
 #include "EditorState.hpp"
 #include "Map/Document.hpp"

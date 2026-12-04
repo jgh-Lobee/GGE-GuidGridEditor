@@ -2,6 +2,7 @@
 
 #include "IO/GridMapIO.hpp"
 #include "IO/CatalogIO.hpp"
+#include "IO/Utf8.hpp"
 #include "LayerColor.hpp"
 
 #include <algorithm>
@@ -40,7 +41,7 @@ std::optional<std::string> Document::ReloadCatalog()
 {
 	auto cp = CatalogIO::FindCatalogPath(path);
 	if (!cp) {
-		return "catalog.json not found";
+		return "Catalog load failed: " + CatalogIO::MissingReason(path);
 	}
 
 	std::vector<std::string> w;
@@ -51,18 +52,18 @@ std::optional<std::string> Document::ReloadCatalog()
 		next.dir = cp->parent_path();
 	}
 	catch (std::exception& e) {
-		return std::string("Catalog Reload Failed: ") + e.what();
+		return std::string("Catalog load failed: ") + Utf8::FromPath(*cp) + ": " + e.what();
 	}
 
 	catalog = std::move(next);
 	catalogLoaded = true;
 	warnings = std::move(w);
 
-	AddMissingAssetWarnings();
-
 	catalogVersion++;
 
 	CheckOverlaps();
+	CheckLayerAssets();
+
 	return std::nullopt;
 }
 
@@ -115,6 +116,36 @@ void Document::MoveLayer(int from, int to)
 
 	dirty = true;
 	editChanged = true;
+}
+
+void Document::RemoveLayer(int layer)
+{
+	if (layer < 0 || layer >= (int)map.layers.size()) return;
+
+	map.layers.erase(map.layers.begin() + layer);
+
+	dirty = true;
+	editChanged = true;
+}
+
+void Document::CheckLayerAssets()
+{
+	layerWarnings.clear();
+
+	if (!catalogLoaded) return;
+
+	for (const Layer& l : map.layers) {
+		const CatalogEntry* ce = catalog.Find(l.asset);
+
+		if (!ce) {
+			if (l.footprint.x == 0) {
+				layerWarnings.push_back("Layer \"" + l.id + "\": Asset not in catalog (guid " + l.asset.guid + "), shown as 1x1");
+			}
+		}
+		else if (!ce->Placeable()) {
+			layerWarnings.push_back("Layer \"" + l.id + "\": Asset is not a Sprite (" + ce->name + "), Unity cannot generate it");
+		}
+	}
 }
 
 void Document::ApplyGridParam(const GridParams& params)
@@ -241,7 +272,7 @@ bool Document::OverlapOthers(int layer, glm::ivec2 pos, const std::vector<int>& 
 
 void Document::Save()
 {
-	GridMapIO::SaveGridmap(path, map, source);
+	GridMapIO::SaveGridMap(path, map, source);
 	
 	savedDepth = (int)undoStack.size();
 
@@ -250,7 +281,7 @@ void Document::Save()
 
 void Document::SaveAs(const std::filesystem::path& newPath)
 {
-	GridMapIO::SaveGridmap(newPath, map, source);
+	GridMapIO::SaveGridMap(newPath, map, source);
 
 	auto oldCatalog = CatalogIO::FindCatalogPath(path);
 	path = newPath;
@@ -285,6 +316,7 @@ void Document::EndEdit()
 
 		redoStack.clear();
 		CheckOverlaps();
+		CheckLayerAssets();
 	}
 
 	pending.reset();
@@ -306,6 +338,7 @@ bool Document::Undo(int& layer)
 	dirty = (undoStack.size() != savedDepth);
 
 	CheckOverlaps();
+	CheckLayerAssets();
 
 	return true;
 }
@@ -326,6 +359,7 @@ bool Document::Redo(int& layer)
 	dirty = (undoStack.size() != savedDepth);
 
 	CheckOverlaps();
+	CheckLayerAssets();
 
 	return true;
 }
@@ -404,7 +438,7 @@ int Document::FindInstance(int layer, glm::ivec2 cell) const
 
 	glm::ivec2 span = ResolveFootprint(l, catalog, map.grid);
 
-	for (int i = l.cells.size() - 1; i >= 0; --i) {
+	for (int i = (int)l.cells.size() - 1; i >= 0; --i) {
 		if (IsInSpanArea(l.cells[i], span, cell)) {
 			return i;
 		}
@@ -436,15 +470,6 @@ std::vector<int> Document::FindInstanceInRange(int layer, const CellRect& rect) 
 	return instances;
 }
 
-void Document::AddMissingAssetWarnings()
-{
-	for (const Layer& l : map.layers) {
-		if (l.footprint.x == 0 && !catalog.Find(l.asset)) {
-			warnings.push_back(l.id + ": asset not in catalog. shown as 1x1");
-		}
-	}	
-}
-
 void Document::LoadCatalog()
 {
 	catalog = {};
@@ -459,16 +484,14 @@ void Document::LoadCatalog()
 			catalogLoaded = true;
 		}
 		catch (std::exception& e) {
-			warnings.push_back(std::string("Catalog Load Failed: ") + e.what());
+			warnings.push_back(std::string("Catalog load failed: ") + Utf8::FromPath(*cp) + ": " + e.what());
 		}
 	}
 	else {
-		warnings.push_back("catalog.json not found : footprints fall back to 1x1");
+		warnings.push_back(CatalogIO::MissingReason(path) + ", footprints fall back to 1x1");
 	}
 
-	if (catalogLoaded) {
-		AddMissingAssetWarnings();
-	}
+	CheckLayerAssets();
 
 	catalogVersion++;
 }
