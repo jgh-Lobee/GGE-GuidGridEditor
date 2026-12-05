@@ -6,7 +6,13 @@
 
 ![0](docs/img/main.png)
 
-GGE is an editor for drawing Unity 2D maps outside of Unity.
+GGE is a standalone editor for painting Unity 2D grid maps outside of Unity.
+
+Export a catalog of your project's sprites and prefabs from Unity, then paint the map cell by cell in GGE.
+
+When Unity imports the file, it finds the same assets and builds prefabs laid out exactly as you drew them.
+
+**GGE references assets by their Untiy GUID, not by path.** Renaming or moving assets in Unity does not affact your maps.
 
 ## Requirements
 - Windows 10 / 11 (x64)
@@ -15,11 +21,11 @@ GGE is an editor for drawing Unity 2D maps outside of Unity.
 
 ## Workflow
 ```
-Unity  Tools/GridMap/Export Catalog -> <Project>/GridMapCache/catalog.json + thumbs/
+Unity  Tools/GridMap/Export Catalog          -> <Project>/GridMapCache/catalog.json(catalog of assets' GUID) + thumbs/
 
-GGE    Edit the map using the catalog        -> Save Assets/.../*.gridmap
+GGE    Edit the map using the catalog        -> Save Assets/.../*.gridmap(cells positions and assets' GUID)
 
-Unity  import .gridmap             -> *_Generated/*_Tiles.prefab, *_Objects.prefab
+Unity  import .gridmap                       -> *_Generated/*_Tiles.prefab, *_Objects.prefab
 ```
 
 
@@ -36,6 +42,14 @@ Unity  import .gridmap             -> *_Generated/*_Tiles.prefab, *_Objects.pref
 2. In the Unity Editor menu bar, click Tools/GridMap/Export Catalog.
 
     The catalog is saved and later its folder opens automatically.
+
+    ```
+    Export Catalog records the GUID, name, and preview image of sprites and prefabs in your project.
+
+    GGE identifies assets by this GUID, and `.gridmap` files store GUIDs.
+
+    Indivisual sprites in a sprite sheet are identified by GUID and localId
+    ```
 
     ![1](docs/img/1_export.png)
 
@@ -101,9 +115,9 @@ Select and drag to move
 
 - When you place an asset from the Palette, a layer is created automatically. Each asset gets its own layer.
 
-- Drag and drop layers to reorder them. Higher layers are drawn in front, and in Unity the order becomes the Sorting Order of tile layers.
-
 - To delete layer, select it and press Delete, or right-click it and choose Delete.
+
+- Drag and drop layers to reorder them. Higher layers are drawn in front, and in Unity the order becomes the Sorting Order of tile layers.
 
 Dragging a layer to the top
 
@@ -156,6 +170,7 @@ Dragging a layer to the top
 |Arrow keys| Move selected cells by one cell|
 
 ## Notes
+- The GUID is stored in each asset's `.meta` files. If an asset is copied without its `.meta` or deleted and recreated, its GUID changes and the map can no longer find it (check [6.Warning](#6-warning) section)
 - Each layer uses only one asset.
 - Textures that are not Sprites are shown in gray in the Palette and cannot be placed.
 - The catalog does not update automatically. Export it again in Unity and reload it in GGE.

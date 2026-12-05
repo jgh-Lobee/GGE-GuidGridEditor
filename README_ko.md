@@ -6,7 +6,13 @@
 
 ![0](docs/img/main.png)
 
-Unity 2D 프로젝트의 맵을 Unity 밖에서 그릴 수 있는 에디터입니다.
+GGE는 Unity 2D 프로젝트의 그리드 맵을 Unity 밖에서 그리는 독립 실행형 에디터입니다.
+
+Unity에서 프로젝트의 스프라이트와 프리팹 목록을 내보낸 뒤, GGE에서 칸 단위로 칠해 맵을 만듭니다.
+
+저장한 파일을 Unity가 가져오면 같은 에셋을 찾아, 그린 그대로 배치된 프리팹을 만들어 줍니다.
+
+**GGE는 에셋을 결로가 아닌 Unity GUID로 기록합니다.** Unity에서 에셋의 이름이나 경로를 바꿔도 맵에 영향을 주지 않습니다.
 
 ## 요구 사항
 - Windows 10 / 11 (x64)
@@ -15,9 +21,9 @@ Unity 2D 프로젝트의 맵을 Unity 밖에서 그릴 수 있는 에디터입�
 
 ## 사용 흐름
 ```
-Unity  Tools/GridMap/Export Catalog -> <프로젝트>/GridMapCache/catalog.json + thumbs/
+Unity  Tools/GridMap/Export Catalog -> <프로젝트>/GridMapCache/catalog.json(에셋 GUID 목록) + thumbs/
 
-GGE    카탈로그를 읽어 맵을 편집        -> Assets/.../*.gridmap 저장
+GGE    카탈로그를 읽어 맵을 편집        -> Assets/.../*.gridmap 저장 (셀 위치와 에셋 GUID)
 
 Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Objects.prefab
 ```
@@ -36,6 +42,14 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 2. Unity 에디터 메뉴바에서 Tools/GridMap/Export Catalog를 누릅니다.
 
     잠시 후 카탈로그가 저장되며 자동으로 폴더가 열립니다.
+
+    ```
+    Export Catalog는 프로젝트의 프리팹마다 GUID, 이름, 미리보기 이미지를 기록합니다.
+
+    GGE는 이 GUID로 에셋을 구분하며, `.gridmap` 에도 GUID가 저장됩니다.
+
+    스프라이트 시트 안의 스프라이트도 GUID와 localId로 구분됩니다.
+    ```
 
     ![1](docs/img/1_export.png)
 
@@ -158,6 +172,7 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 |방향키| 선택한 셀을 한 칸씩 이동|
 
 ## 참고 사항
+- GUID는 에셋의 `.meta` 파일에 저장됩니다. `.meta` 없이 에셋을 복사하거나 지웠다가 다시 만들면 GUID가 바뀌어 맵에서 해당 에셋을 찾지 못합니다. ([6.Warning](#6-경고warning) 참고)
 - 하나의 레이어에 하나의 에셋만 사용합니다.
 - Sprite가 아닌 텍스처는 팔레트에서 회색으로 표시되며 배치할 수 없습니다.
 - 카탈로그는 자동으로 갱신되지 않으므로 Unity에서 다시 내보낸 후 수동으로 갱신해야 합니다.
