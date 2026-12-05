@@ -1,4 +1,5 @@
 #include "Catalog.hpp"
+#include "IO/GridMapIO.hpp"
 
 void Catalog::Load(CatalogData _data)
 {
@@ -43,6 +44,10 @@ glm::ivec2 ResolveFootprint(const Layer& layer, const Catalog& catalog, const Gr
 
 	glm::vec2 cells = glm::vec2(ce->pixelSize) / glm::vec2(ce->pixelsPerUnit) / glm::vec2(grid.cellSize);
 
-	return glm::max(glm::ivec2(glm::ceil(cells - 0.0001f)), glm::ivec2(1));
+	if (glm::any(glm::isnan(cells)) || glm::any(glm::isinf(cells))) return { 1, 1 };
+
+	cells = glm::clamp(glm::ceil(cells - 0.0001f), glm::vec2(1.f), glm::vec2((float)GridMapIO::MAX_FOOTPRINT));
+	
+	return glm::ivec2(cells);
 }
 

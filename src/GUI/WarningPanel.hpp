@@ -20,7 +20,7 @@ struct WarningPanel {
 		glm::vec2 pv = doc.map.pivot;
 		bool pivotWarning = !(pv.x >= 0 && pv.x <= 1 && pv.y >= 0 && pv.y <= 1);
 
-		int total = (int)(doc.warnings.size() + doc.layerWarnings.size() + doc.overlapWarnings.size()) + (pivotWarning ? 1 : 0);
+		int total = (int)(doc.warnings.size() + doc.layerWarnings.size() + doc.overlapWarnings.size()) + (pivotWarning ? 1 : 0) + (doc.overlapCheckSkipped ? 1 : 0);
 
 		std::string title = "Warnings (" + std::to_string(total) + ")###Warnings";
 		if (ImGui::Begin(title.c_str(), &open)) {
@@ -46,6 +46,10 @@ struct WarningPanel {
 					row("Map", std::format("Pivot ({}, {}) is out of range 0 ~ 1, Unity will clamp it. Fix it in Map Settings (Ctrl+Shift+M)", pv.x, pv.y));
 				}
 
+				if (doc.overlapCheckSkipped) {
+					row("Map", "Overlap check skipped because map is too large.");
+				}
+
 				for (const std::string& s : doc.warnings) {
 					row("Load", s);
 				}
@@ -53,6 +57,7 @@ struct WarningPanel {
 				for (const std::string& s : doc.layerWarnings) {
 					row("Load", s);
 				}
+
 
 				for (int i = 0; i < (int)doc.overlapWarnings.size(); ++i) {
 					const auto& w = doc.overlapWarnings[i];

@@ -377,11 +377,10 @@ bool Document::CanRedo() const
 void Document::CheckOverlaps()
 {
 	overlapWarnings.clear();
-	
+	overlapCheckSkipped = false;	
+
 
 	for (auto kind : { LayerKind::Tile, LayerKind::Object }) {
-		std::unordered_map<uint64_t, int> occupied;
-		std::map<std::pair<int, int>, OverlapInfo> overlaps;
 		std::unordered_set<std::string> ids;
 
 		for (int i = 0; i < (int)map.layers.size(); ++i) {
@@ -392,6 +391,28 @@ void Document::CheckOverlaps()
 			if (!ids.insert(l.id).second) {
 				overlapWarnings.push_back({ l.id + ": duplicate layer id (data will be lost on import)", std::nullopt, i, i });
 			}
+		}
+	}
+
+	uint64_t overlapCount = 0;
+	for (const auto& l : map.layers) {
+		glm::ivec2 span = ResolveFootprint(l, catalog, map.grid);	
+		overlapCount += (uint64_t)l.cells.size() * (uint64_t)span.x * (uint64_t)span.y;
+	}
+
+	if (overlapCount > MAX_OVERLAP_COUNT) {
+		overlapCheckSkipped = true;
+
+		return;
+	}
+
+	for (auto kind : { LayerKind::Tile, LayerKind::Object }) {
+		std::unordered_map<uint64_t, int> occupied;
+		std::map<std::pair<int, int>, OverlapInfo> overlaps;
+
+		for (int i = 0; i < (int)map.layers.size(); ++i) {
+			const Layer& l = map.layers[i];
+			if (l.kind != kind) continue;
 
 			glm::ivec2 span = ResolveFootprint(l, catalog, map.grid);
 

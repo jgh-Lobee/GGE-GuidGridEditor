@@ -20,6 +20,9 @@ struct OverlapWarning {
 
 struct Document {
 	static constexpr int MAX_EDIT_STACK_COUNT = 100;
+	static constexpr int MAX_OVERLAP_COUNT = 5000000;
+	
+	bool overlapCheckSkipped = false;
 
 	int catalogVersion = 0;
 

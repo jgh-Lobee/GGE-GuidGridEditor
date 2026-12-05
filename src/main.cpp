@@ -3,6 +3,7 @@
 
 #include <SDL3/SDL_main.h>
 #include <glad/glad.h>
+#include <imgui_internal.h>
 
 #include <memory>
 
@@ -118,6 +119,24 @@ int MovedIndex(int i, int from, int to) {
 	if (to < from && i >= to && i < from) return i + 1;
 
 	return i;
+}
+
+void BuildDefaultLayout(ImGuiID id) {
+	ImGui::DockBuilderRemoveNode(id);
+	ImGui::DockBuilderAddNode(id, (ImGuiDockNodeFlags)ImGuiDockNodeFlags_DockSpace | ImGuiDockNodeFlags_PassthruCentralNode);
+	ImGui::DockBuilderSetNodeSize(id, ImGui::GetMainViewport()->WorkSize);
+
+	ImGuiID center = id;
+	ImGuiID right = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.2f, nullptr, &center);
+	ImGuiID rightbottom = ImGui::DockBuilderSplitNode(right, ImGuiDir_Down, 0.5f, nullptr, &right);
+	ImGuiID bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.2f, nullptr, &center);
+
+	ImGui::DockBuilderDockWindow("Layers", right);
+	ImGui::DockBuilderDockWindow("Palette", rightbottom);
+	ImGui::DockBuilderDockWindow("###Warnings", bottom);
+	ImGui::DockBuilderDockWindow("Console", bottom);
+
+	ImGui::DockBuilderFinish(id);
 }
 
 int main(int, char**) {
@@ -538,7 +557,20 @@ int main(int, char**) {
 			menuBar.Draw(keymap, hasDocument, doc.CanUndo(), doc.CanRedo(), editor.showThumbnails, windows, commands);
 			
 			toolPanel.Draw(keymap, editor, commands);
-			ImGui::DockSpaceOverViewport(0, nullptr, ImGuiDockNodeFlags_PassthruCentralNode);
+
+			ImGuiID id = ImGui::GetID("MainDockSpace");
+
+			if (ImGui::DockBuilderGetNode(id) == nullptr || menuBar.requestResetLayout) {
+				BuildDefaultLayout(id);
+
+				layerPanel.open = true;
+				palettePanel.open = true;
+				warningPanel.open = true;
+
+				menuBar.requestResetLayout = false;
+			}
+
+			ImGui::DockSpaceOverViewport(id, nullptr, ImGuiDockNodeFlags_PassthruCentralNode);
 			
 			infoPanel.Draw(width, height, camera, input, doc.map.grid);
 

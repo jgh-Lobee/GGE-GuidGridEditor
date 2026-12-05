@@ -14,30 +14,31 @@ struct GridParams {
 	std::array<double, 3> cellGap = { 0, 0, 0 };
 	std::array<double, 2> pivot = { 0, 0  };
 
+	// defending for reading from json. if it's not valid, for example, not a number, or not a arry, or not enough size, it will not be read and keep the default value
+	template<size_t N>
+	static void ReadArray(const nlohmann::ordered_json& src, const std::string& key, std::array<double, N>& out) {
+		auto it = src.find(key);
+		if (it == src.end() || !it->is_array() || it->size() < N) return;
+
+		for (int i = 0; i < (int)N; ++i) {
+			if (!(*it)[i].is_number()) return;
+		}
+
+		for (int i = 0; i < (int)N; ++i) {
+			out[i] = it->operator[](i).get<double>();
+		}
+	}
+
 	static GridParams FromSource(const nlohmann::ordered_json& currentSource) {
 		GridParams p;
 
-		if (currentSource.contains("grid")) {
-			const auto& g = currentSource["grid"];
-
-			if (g.contains("cellSize")) {
-				for (int i = 0; i < 3; ++i) {
-					p.cellSize[i] = g["cellSize"][i].get<double>();
-				}
-			}
-
-			if (g.contains("cellGap")) {
-				for (int i = 0; i < 3; ++i) {
-					p.cellGap[i] = g["cellGap"][i].get<double>();
-				}
-			}
+		auto g = currentSource.find("grid");
+		if (g != currentSource.end() && g->is_object()) {
+			ReadArray(*g, "cellSize", p.cellSize);
+			ReadArray(*g, "cellGap", p.cellGap);
 		}
 
-		if (currentSource.contains("pivot")) {
-			for (int i = 0; i < 2; ++i) {
-				p.pivot[i] = currentSource["pivot"][i].get<double>();
-			}
-		}
+		ReadArray(currentSource, "pivot", p.pivot);
 
 		return p;
 	}

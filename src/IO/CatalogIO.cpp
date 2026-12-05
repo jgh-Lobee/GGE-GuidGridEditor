@@ -6,6 +6,18 @@
 #include "FileIO.hpp"
 
 using json = nlohmann::json;
+
+static bool IsSafePath(const std::string& s) {
+	std::filesystem::path p = Utf8::ToPath(s);
+
+	if (p.empty() || p.has_root_name() || p.has_root_directory()) return false;
+
+	for (const auto& part : p.lexically_normal()) {
+		if (part == "..") return false;
+	}
+
+	return true;
+}
 	
 void from_json(const nlohmann::json& j, CatalogEntry& ce)
 {
@@ -20,6 +32,9 @@ void from_json(const nlohmann::json& j, CatalogEntry& ce)
 	}
 
 	ce.thumbnail = j.value("thumbnail", "");
+	if (!ce.thumbnail.empty() && !IsSafePath(ce.thumbnail)) {
+		throw std::runtime_error("Thumbnail path must be a relative path inside GridMapCache, got \"" + ce.thumbnail + "\"");
+	}
 	ce.thumbnailSource = j.value("thumbnailSource", "");
 
 	auto ps = j.value("pixelSize", std::vector<int>());
@@ -50,7 +65,8 @@ std::optional<std::filesystem::path> CatalogIO::FindCatalogPath(const std::files
 		if (dir.filename() == "Assets") {
 			auto c = dir.parent_path() / "GridMapCache" / "catalog.json";
 
-			if (std::filesystem::exists(c)) return c;
+			std::error_code ec;
+			if (std::filesystem::is_regular_file(c, ec)) return c;
 		}
 	}
 	return std::nullopt;

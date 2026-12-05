@@ -11,7 +11,7 @@ Unity 2D 프로젝트의 맵을 Unity 밖에서 그릴 수 있는 에디터입�
 ## 요구 사항
 - Windows 10 / 11 (x64)
 - OpenGL 3.3 을 지원하는 그래픽 드라이버
-- Unity 6000.3 이상 + GridMap for GGE 패키지 0.1.0
+- Unity 6000.3 이상 + GridMap for GGE 패키지 0.1.1
 
 ## 사용 흐름
 ```
@@ -167,7 +167,11 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 ## 주의 사항
 - **GridMapCache/thumbs 폴더 내부 이미지는 Unity가 만든 미리보기 이미지로, 원본은 아니지만 해당 에셋의 모습을 그대로 나타냅니다. GridMapCache 폴더는 언제든 다시 만들 수 있으므로 공유해야 하는 경우 프로젝트의 .gitignore 에 /GridMapCache/ 를 추가하는 식으로 해당 폴더는 제외하는 것을 권장합니다.**
 
+- **Generate Prefabs 버튼은 `*_Generated` 폴더의 내용을 덮어씁니다. 레이어의 자식 오브젝트는 다시 만들어지고, 배치된 오브젝트의 오버라이드는 사라지며, `*.gridmap` 에서 삭제한 레이어는 프리팹에서도 삭제됩니다. AutoGenerate(Tools/GridMap/AutoGenerate, 기본값 꺼짐)이 켜져있을 때 `*.gridmap`를 다시 가져올 때도 발생합니다. 따라서 재생성 이전에 백업해두는 것을 권장합니다.**
+
 ## 라이선스
 GGE는 MIT License 하에 배포됩니다. [LICENSE](LICENSE) 파일을 참고 바랍니다.
 
 서드파티 라이선스는 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md) 파일을 참고 바랍니다.
+
+'Unity', Unity 로고 및 기타 Unity 상표는 미국 및 기타 지역 내 Unity Technologies 또는 그 계열사의 상표 또는 등록상표입니다. GGE는 Unity Technologies 또는 그 계열사와 제휴, 후원 또는 보증 관계가 없습니다.

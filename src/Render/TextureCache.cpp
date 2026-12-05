@@ -4,6 +4,10 @@
 #include <SDL3/SDL.h>
 
 #define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_PNG
+#define STBI_NO_STDIO
+#define STBI_MAX_DIMENSIONS 8192
+
 #include <stb_image.h>
 
 Texture TextureCache::GetTexture(const std::filesystem::path& path)

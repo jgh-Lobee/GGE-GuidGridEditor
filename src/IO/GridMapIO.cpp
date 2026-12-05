@@ -3,6 +3,23 @@
 
 using json = nlohmann::json;
 
+static int ReadInt(const nlohmann::json& j, int64_t low, int64_t high, const std::string& error) {
+	if (!j.is_number_integer()) {
+		throw std::runtime_error(error + " is not an integer.");
+	}
+
+	if (j.is_number_unsigned() && j.get<uint64_t>() > (uint64_t)high) {
+		throw std::runtime_error(error + " is out of range (" + std::to_string(low) + " ~ " + std::to_string(high) + ")");
+	}
+
+	int64_t n = j.get<int64_t>();
+	if (n < low || n > high) {
+		throw std::runtime_error(error + " is out of range (" + std::to_string(low) + " ~ " + std::to_string(high) + ")");
+	}
+
+	return (int)n;
+}
+
 void from_json(const nlohmann::json& j, AssetRef& a)
 {
 	j.at("guid").get_to(a.guid);
@@ -26,20 +43,26 @@ void from_json(const nlohmann::json& j, Layer& l)
 		throw std::runtime_error("Layer \"" + l.id + "\": Kind must be \"tile\" or \"object\", got \"" + kind + "\"");
 	}
 
-	auto fp = j.value("footprint", std::vector<int>());
-	if (fp.size() == 2) {
-		if (fp[0] <= 0 || fp[1] <= 0) {
-			throw std::runtime_error("Layer \"" + l.id + "\": Footprint must be bigger than 0");
+	if (j.contains("footprint")) {
+		const nlohmann::json& f = j.at("footprint");
+
+		if (!f.is_array() || (f.size() != 0 && f.size() != 2)) {
+			throw std::runtime_error("Layer \"" + l.id + "\": Footprint must be [width, height]");
 		}
 
-		l.footprint = { fp[0], fp[1] };
-	}
-	else if (!fp.empty()) {
-		throw std::runtime_error("Layer \"" + l.id + "\": Footprint must be [width, height]");
+		if (f.size() == 2) {
+			std::string at = "Layer \"" + l.id + "\": Footprint";
+
+			int w = ReadInt(f[0], 1, GridMapIO::MAX_FOOTPRINT, at);
+			int h = ReadInt(f[1], 1, GridMapIO::MAX_FOOTPRINT, at);
+
+			l.footprint = { w, h };
+		}
 	}
 
 	if (j.contains("cells")) {
 		const json& c = j.at("cells");
+
 		if (!c.is_array()) {
 			throw std::runtime_error("Layer \"" + l.id + "\": Cells must be array");
 		}
@@ -47,11 +70,13 @@ void from_json(const nlohmann::json& j, Layer& l)
 			throw std::runtime_error("Layer \"" + l.id + "\": Cells must be x, y pairs");
 		}
 
-		for (size_t i = 0; i < c.size(); i += 2) {
-			if (!c[i].is_number_integer() || !c[i + 1].is_number_integer()) {
-				throw std::runtime_error("Layer \"" + l.id + "\": cells[" + std::to_string(i) + "] is not an integer");
-			}
-			l.cells.push_back({ c[i].get<int>(), c[i + 1].get<int>() });
+		for (int i = 0; i < (int)c.size(); i += 2) {
+			std::string at = "Layer \"" + l.id + "\": cells[" + std::to_string(i) + "]";
+
+			int x = ReadInt(c[i], -GridMapIO::MAX_CELL_COORD, GridMapIO::MAX_CELL_COORD, at);
+			int y = ReadInt(c[i + 1], -GridMapIO::MAX_CELL_COORD, GridMapIO::MAX_CELL_COORD, at);
+
+			l.cells.push_back({ x, y });
 		}
 	}
 }

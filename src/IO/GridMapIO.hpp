@@ -11,6 +11,9 @@
 #include <array>
 
 namespace GridMapIO {
+	constexpr int MAX_FOOTPRINT = 256;
+	constexpr int MAX_CELL_COORD = 1000000;
+
 	void SaveGridMap(const std::filesystem::path& path, const GridMap& map, const nlohmann::ordered_json& source);
 	GridMap LoadGridMap(const std::filesystem::path& path, nlohmann::ordered_json& source);
 	nlohmann::ordered_json NewSource(const GridParams& params);

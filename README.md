@@ -11,7 +11,7 @@ GGE is an editor for drawing Unity 2D maps outside of Unity.
 ## Requirements
 - Windows 10 / 11 (x64)
 - A graphics driver that supports OpenGL 3.3
-- Unity 6000.3 or later + GridMap for GGE package 0.1.0
+- Unity 6000.3 or later + GridMap for GGE package 0.1.1
 
 ## Workflow
 ```
@@ -48,7 +48,7 @@ Unity  import .gridmap             -> *_Generated/*_Tiles.prefab, *_Objects.pref
 
 4. Pick an asset from Palette, paint the map, and save it **inside the Assets folder of your Unity project** (Ctrl+S).
 
-5. In the Unity Editor, select the .gridmap file and click **Generate Prefabs**.
+5. In the Unity Editor, select the `.gridmap` file and click **Generate Prefabs**.
     A new folder is created next to the file, and the prefabs are generated in it.
 
     ![4](docs/img/8_generate.png)
@@ -165,7 +165,12 @@ Dragging a layer to the top
 ## Caution
 - **The images in GridMapCache/thumbs are previews made by Unity. They are not the original files, but they show what your assets look like. GridMapCache can be regenerated at any time, so we recommend excluding it when sharing your project, for example by adding /GridMapCache/ to your .gitignore.**
 
+- **Generate Prefabs button overwrites the content of the `*_Generated` folder. Child objects of each layer are recreated, overrides on placed objects are lost, and layers removed from the `*.gridmap` are deleted from the prefab. This also happens when AutoGenerate(Tools/GridMap/AutoGenerate, off by default) is turned on and the `*.gridmap` is reimported. Thus we recommend to keep a backup before generating.**
+
 ## License
 GGE is distributed under the MIT License. See [LICENSE](LICENSE).
 
 For third party licenses, see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md).
+
+Unity is a trademark or registered trademark of Unity Technologies or its affiliates
+in the U.S. and elsewhere. GGE is not affiliated with, sponsored by, or endorsed by Unity Technologies.
