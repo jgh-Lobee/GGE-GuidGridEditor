@@ -33,7 +33,18 @@ struct SelectTool {
 			dragging = true;
 		}
 
-		current = doc.map.grid.WorldToCell(camera.ScreenToWorld(input.GetMousePosition(), w, h));
+		glm::ivec2 next = doc.map.grid.WorldToCell(camera.ScreenToWorld(input.GetMousePosition(), w, h));
+
+		if (next != current || !count) {
+			current = next;
+
+			int n = 0;
+			for (const auto& [layer, idx] : Pick(doc, editor)) {
+				n += (int)idx.size();
+			}
+
+			count = n;
+		}
 	}
 
 	std::optional<CellRect> Marquee() const {
@@ -41,14 +52,39 @@ struct SelectTool {
 
 		return CellRect::GetCellRect(start, current);
 	}
-	
+
+	std::optional<int> PendingCount() const {
+		if (!dragging) return std::nullopt;
+
+		return count;
+	}
+
 private:
 	bool dragging = false;
-	
+
 	glm::ivec2 start{ 0 };
 	glm::ivec2 current{ 0 };
 
+	std::optional<int> count;
+
 	void EndDragging(const Document& doc, EditorState& editor) {
+		std::map<int, std::vector<int>> m = Pick(doc, editor);
+
+		count.reset();
+
+		// add cells when shift key pressed
+		// replace selects when it's not
+		bool shift = SDL_GetModState() & SDL_KMOD_SHIFT;
+
+		if (shift) {
+			editor.selection.Add(m);
+		}
+		else {
+			editor.selection.Replace(std::move(m));
+		}
+	}
+
+	std::map<int, std::vector<int>> Pick(const Document& doc, const EditorState& editor) const {
 		std::vector<int> layers = LayerPicking::SearchLayers(doc, editor);
 		std::map<int, std::vector<int>> m;
 
@@ -70,15 +106,6 @@ private:
 			}
 		}
 
-		// add cells when shift key pressed
-		// replace selects when it's not	
-		bool shift = SDL_GetModState() & SDL_KMOD_SHIFT;
-
-		if (shift) {
-			editor.selection.Add(m);
-		}
-		else {
-			editor.selection.Replace(std::move(m));
-		}
+		return m;
 	}
 };

@@ -4,7 +4,7 @@
 
 ## 개요
 
-![0](docs/img/main.png)
+![0](docs/img/main_2.png)
 
 GGE는 Unity 2D 프로젝트의 그리드 맵을 Unity 밖에서 그리는 독립 실행형 에디터입니다.
 
@@ -30,7 +30,7 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 
 
 ## 설치
-1. [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases)에서 GGE-0.1.0-win64.zip 을 받아 압축을 풀어줍니다.
+1. [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases)에서 GGE-0.2.0-win64.zip 을 받아 압축을 풀어줍니다.
 
 2. GGE.exe 를 실행합니다.
 
@@ -69,6 +69,8 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 
 6. 만들어진 프리팹을 확인한 후 씬에 배치합니다.
 
+    Tools/GridMap/AutoGenerate 이 켜져있으면 GGE에서 저장 시 바로 프리팹이 재생성되며 유니티 에디터에 바로 보입니다.
+
     ![5](docs/img/9_placeScene.png)
 
 
@@ -79,11 +81,14 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 
 아래 창들은 메뉴바의 Window에서 켜고 끌 수 있습니다.
 
-![6](docs/img/3_panels_num.png)
+![6](docs/img/3_panels_num_2.png)
 
 ### 1. 도구(Tool)
 - M: 이동 도구
-- B: 그리기/지우기 도구
+- B: 그리기 도구 (우클릭으로 지우기)
+- E: 지우기 도구
+- ◻: 사각형 도구
+- ■: 채운 사각형 도구
 - S: 선택 도구
 
 그리기 / 지우기
@@ -93,6 +98,12 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 선택 후 끌어서 이동
 
 ![8](docs/img/3_selectmove.gif)
+
+사각형 도구 (또는 그리기, 지우기 모드에서 Shift+드래그, Ctrl+Shift+드래그)
+- 우클릭 드래그 또는 지우기 도구에서는 셀이 사각형으로 지워집니다. (아래 gif는 그리는 모습만 보여줍니다)
+- 드래그 도중 Esc 시 취소됩니다.
+
+![9](docs/img/3_rect.gif)
 
 ### 2. 정보(Info)
 - 마우스 위치
@@ -151,8 +162,11 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 |---|---|
 |휠| 확대/축소 (커서 기준)|
 |휠 클릭 드래그| 화면 이동|
-|좌클릭 (그리기)| 칠하기|
+|좌클릭 (그리기)| 그리기|
+|좌클릭 (사각형)| 사각형 그리기|
 |우클릭 (그리기)| 지우기|
+|우클릭 (사각형)| 사각형 지우기|
+|Shift+드래그 / Ctrl+Shift+드래그 (그리기, 지우기)| 사각형 / 채운 사각형 |
 |좌클릭 (선택/이동)| 사각형 선택, 끌어서 이동|
 
 ### 키보드
@@ -165,7 +179,8 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 |Ctrl+T| 썸네일 표시 전환 |
 |Ctrl+Shift+M| 맵 설정 (Cell Size, Cell Gap, Pivot) |
 |F5| 카탈로그 다시 불러오기 |
-|B / S / M| 그리기 / 선택 / 이동 도구 |
+|B / S / M / E / R / Shift+R| 그리기 / 선택 / 이동 / 지우기 / 사각형 / 채운 사각형|
+|Esc (사각형 그리는 도중)| 취소|
 |Ctrl+A / Esc| 모두 선택 / 선택 해제|
 |Delete| 선택한 셀 삭제 |
 |Delete (레이어 창 사용 중에 레이어 선택)| 선택한 레이어 삭제 |
@@ -177,7 +192,7 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 - Sprite가 아닌 텍스처는 팔레트에서 회색으로 표시되며 배치할 수 없습니다.
 - 카탈로그는 자동으로 갱신되지 않으므로 Unity에서 다시 내보낸 후 수동으로 갱신해야 합니다.
 - Pivot은 칠한 칸 전체 범위 기준으로, 범위가 바뀌면 프리팹 원점도 바뀔 수 있습니다.
-- 0.1.0은 Windows용 실행 파일만 제공하며, Windows 10 / 11 에서만 테스트되었습니다.
+- 0.2.0은 Windows용 실행 파일만 제공하며, Windows 10 / 11 에서만 테스트되었습니다.
 
 ## 주의 사항
 - **GridMapCache/thumbs 폴더 내부 이미지는 Unity가 만든 미리보기 이미지로, 원본은 아니지만 해당 에셋의 모습을 그대로 나타냅니다. GridMapCache 폴더는 언제든 다시 만들 수 있으므로 공유해야 하는 경우 프로젝트의 .gitignore 에 /GridMapCache/ 를 추가하는 식으로 해당 폴더는 제외하는 것을 권장합니다.**

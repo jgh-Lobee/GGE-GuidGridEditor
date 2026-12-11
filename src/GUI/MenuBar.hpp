@@ -16,7 +16,7 @@ struct WindowToggle {
 struct MenuBar {
 	bool requestResetLayout = false;
 
-	void Draw(const KeyMap& keymap, bool hasDocument, bool canUndo, bool canRedo, bool& showThumbnails, std::span<const WindowToggle> windows, Commands& out) {
+	void Draw(const KeyMap& keymap, bool hasDocument, bool canUndo, bool canRedo, bool& showThumbnails, bool& showGrid, bool& showOutlines, std::span<const WindowToggle> windows, Commands& out) {
 		if (ImGui::BeginMainMenuBar()) {
 			if (ImGui::BeginMenu("File")) {
 				if (ImGui::MenuItem("New...", keymap.Label(Command::New))) {
@@ -75,6 +75,10 @@ struct MenuBar {
 				if (ImGui::MenuItem("Thumbnails", keymap.Label(Command::ToggleThumbnails), showThumbnails)) {
 					out.set((size_t)Command::ToggleThumbnails);
 				}
+
+				ImGui::MenuItem("Grid", nullptr, &showGrid);
+				ImGui::MenuItem("Layer Outlines", nullptr, &showOutlines);
+
 				ImGui::EndMenu();
 			}
 

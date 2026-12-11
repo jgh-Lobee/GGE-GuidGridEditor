@@ -4,7 +4,7 @@
 
 ## Overview
 
-![0](docs/img/main.png)
+![0](docs/img/main_2.png)
 
 GGE is a standalone editor for painting Unity 2D grid maps outside of Unity.
 
@@ -12,7 +12,7 @@ Export a catalog of your project's sprites and prefabs from Unity, then paint th
 
 When Unity imports the file, it finds the same assets and builds prefabs laid out exactly as you drew them.
 
-**GGE references assets by their Untiy GUID, not by path.** Renaming or moving assets in Unity does not affact your maps.
+**GGE references assets by their Unity GUID, not by path.** Renaming or moving assets in Unity does not affect your maps.
 
 ## Requirements
 - Windows 10 / 11 (x64)
@@ -30,7 +30,7 @@ Unity  import .gridmap                       -> *_Generated/*_Tiles.prefab, *_Ob
 
 
 ## Installation
-1. Download GGE-0.1.0-win64.zip from [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases) and extract it.
+1. Download GGE-0.2.0-win64.zip from [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases) and extract it.
 
 2. Run GGE.exe.
 
@@ -48,7 +48,7 @@ Unity  import .gridmap                       -> *_Generated/*_Tiles.prefab, *_Ob
 
     GGE identifies assets by this GUID, and `.gridmap` files store GUIDs.
 
-    Indivisual sprites in a sprite sheet are identified by GUID and localId
+    Individual sprites in a sprite sheet are identified by GUID and localId
     ```
 
     ![1](docs/img/1_export.png)
@@ -69,6 +69,8 @@ Unity  import .gridmap                       -> *_Generated/*_Tiles.prefab, *_Ob
 
 6. Check the generated prefabs and place them in your scene.
 
+    If Tools/GridMap/AutoGenerate is on, the prefabs are automatically regenerated when you save in GGE, and will show in Unity editor.
+
     ![5](docs/img/9_placeScene.png)
 
 
@@ -79,11 +81,14 @@ Unity  import .gridmap                       -> *_Generated/*_Tiles.prefab, *_Ob
 
 Each window below can be shown or hidden from the Window menu.
 
-![6](docs/img/3_panels_num.png)
+![6](docs/img/3_panels_num_2.png)
 
 ### 1. Tool
 - M: Move tool
-- B: Draw / Erase tool
+- B: Draw tool (right-click to Erase)
+- E: Erase tool
+- ◻: Rectangle Tool
+- ■: Filled Rectangle Tool
 - S: Select tool
 
 Draw and erase
@@ -93,6 +98,12 @@ Draw and erase
 Select and drag to move
 
 ![8](docs/img/3_selectmove.gif)
+
+Rectangle Tool (or Shift+Drag, Ctrl+Shift+Drag in Draw or Erase mode)
+- Right-drag or Erase tool erases instead. (gif below only shows drawing)
+- Esc while dragging will cancel.
+
+![9](docs/img/3_rect.gif)
 
 ### 2. Info
 - Mouse position
@@ -149,9 +160,12 @@ Dragging a layer to the top
 |---|---|
 |Wheel| Zoom in / out (at the cursor) |
 |Middle-drag| Pan |
-|Left-click (Draw)| Paint |
-|Right-click (Draw)| Erase |
-|Left-click (Select / Move)| Box select, drag to move |
+|Left-drag (Draw)| Draw |
+|Left-drag (Rectangle)| Draw a rectangle |
+|Right-drag (Draw)| Erase |
+|Right-drag (Rectangle)| Erase in a rectangle range |
+|Shift+Drag / Ctrl+Shift+Drag (Draw, Erase)| Rectangle / Filled rectangle |
+|Left-drag (Select / Move)| Box select, drag to move |
 
 ### Keyboard
 | Input | Action |
@@ -163,7 +177,8 @@ Dragging a layer to the top
 |Ctrl+Shift+M| Map Settings (Cell Size, Cell Gap, Pivot) |
 |Ctrl+T| Toggle Thumbnails |
 |F5| Reload catalog |
-|B / S / M| Draw / Select / Move |
+|B / S / M / E / R / Shift+R| Draw / Select / Move / Erase  / Rectangle / Filled rectangle|
+|Esc (while dragging a rectangle)| Cancel|
 |Ctrl+A / Esc| Select all / Clear selection |
 |Delete| Delete selected cells |
 |Delete (Layer selected on layer window focused)| Delete selected layer |
@@ -175,7 +190,7 @@ Dragging a layer to the top
 - Textures that are not Sprites are shown in gray in the Palette and cannot be placed.
 - The catalog does not update automatically. Export it again in Unity and reload it in GGE.
 - Pivot is based on the area of all painted cells, so the prefab origin can change when that area changes.
-- Version 0.1.0 provides a Windows executable only and has been tested only on Windows 10 / 11.
+- Version 0.2.0 provides a Windows executable only and has been tested only on Windows 10 / 11.
 
 ## Caution
 - **The images in GridMapCache/thumbs are previews made by Unity. They are not the original files, but they show what your assets look like. GridMapCache can be regenerated at any time, so we recommend excluding it when sharing your project, for example by adding /GridMapCache/ to your .gitignore.**

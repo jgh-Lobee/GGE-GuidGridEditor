@@ -59,6 +59,8 @@ struct Document {
 	bool Erase(int layer, glm::ivec2 pos);
 	void EraseMany(int layer, std::vector<int> indices);
 	bool CanPlace(const Layer& l, glm::ivec2 pos) const;
+	std::vector<bool> CanPlaceMany(const Layer& l, const std::vector<glm::ivec2>& positions) const;
+	void PlaceMany(int layer, const std::vector<glm::ivec2>& positions);
 
 	void Move(int layer, const std::vector<int>& indices, glm::ivec2 offset);
 	bool OverlapOthers(int layer, glm::ivec2 pos, const std::vector<int>& ignore) const;

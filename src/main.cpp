@@ -25,6 +25,7 @@
 
 #include "GUI/ImGuiLayer.hpp"
 #include "GUI/InfoPanel.hpp"
+#include "GUI/InfoBar.hpp"
 #include "GUI/LayerPanel.hpp"
 #include "GUI/MenuBar.hpp"
 #include "GUI/PalettePanel.hpp"
@@ -146,6 +147,7 @@ int main(int, char**) {
 		InputManager input;
 
 		InfoPanel infoPanel;
+		InfoBar infoBar;
 		LayerPanel layerPanel;
 		PalettePanel palettePanel;
 		WarningPanel warningPanel;
@@ -412,11 +414,19 @@ int main(int, char**) {
 			if (!dragging) {
 				if (Has(Command::ToolSelect)) editor.tool = Tool::Select;
 				if (Has(Command::ToolMove)) editor.tool = Tool::Move;
-				if (Has(Command::ToolDraw)) {
-					if (editor.tool != Tool::Draw) {
+
+				std::optional<Tool> paint;
+
+				if (Has(Command::ToolDraw)) paint = Tool::Draw;
+				if (Has(Command::ToolErase)) paint = Tool::Erase;
+				if (Has(Command::ToolRect)) paint = Tool::Rect;
+				if (Has(Command::ToolRectFill)) paint = Tool::RectFill;
+
+				if (paint) {
+					if (!IsPaintTool(editor.tool)) {
 						editor.selection.Clear();
 					}
-					editor.tool = Tool::Draw;
+					editor.tool = *paint;
 				}
 			}
 
@@ -539,24 +549,29 @@ int main(int, char**) {
 									mapSettingsDialog.IsOpen() ? mapSettingsDialog.Preview() : 
 									doc.map.grid;
 
-			grid->Draw(width, height, camera, shownGrid);
+			if (editor.showGrid || newDialog.IsOpen() || mapSettingsDialog.IsOpen()) {
+				grid->Draw(width, height, camera, shownGrid);
+			}
 
 			CellOverlay overlay;
 			overlay.selection = &editor.selection;
 			overlay.marquee = selectTool.Marquee();
+			if (!overlay.marquee) overlay.marquee = placeTool.Area();
 			overlay.preview = placeTool.Preview(input, camera, width, height, imgui->WantMouse(), doc, editor);
 			overlay.move = movingTool.MovingCell(doc);
+			overlay.eraseHover = placeTool.EraseHover(input, camera, width, height, imgui->WantMouse(), doc, editor);
 
-			cell->Draw(width, height, editor.selectedLayer, camera, doc.map, shownGrid, doc.catalog, overlay, *texture, editor.showThumbnails);
+			cell->Draw(width, height, editor.selectedLayer, camera, doc.map, shownGrid, doc.catalog, overlay, *texture, editor.showThumbnails, editor.showOutlines);
 
 			imgui->BeginFrame();
 
 			commands.reset();
 			keymap.Poll(commands);
 
-			menuBar.Draw(keymap, hasDocument, doc.CanUndo(), doc.CanRedo(), editor.showThumbnails, windows, commands);
+			menuBar.Draw(keymap, hasDocument, doc.CanUndo(), doc.CanRedo(), editor.showThumbnails, editor.showGrid, editor.showOutlines, windows, commands);
 			
 			toolPanel.Draw(keymap, editor, commands);
+			infoBar.Draw(width, height, camera, input, imgui->WantMouse(), doc.map.grid, selectTool.Marquee(), selectTool.PendingCount(), placeTool.RectSize());
 
 			ImGuiID id = ImGui::GetID("MainDockSpace");
 

@@ -226,6 +226,54 @@ bool Document::CanPlace(const Layer& l, glm::ivec2 pos) const
 	return true;
 }
 
+std::vector<bool> Document::CanPlaceMany(const Layer& l, const std::vector<glm::ivec2>& positions) const
+{
+	glm::ivec2 span = ResolveFootprint(l, catalog, map.grid);
+
+	std::unordered_set<uint64_t> occupied;
+
+	for (auto c : l.cells) {
+		for (int y = 0; y < span.y; ++y) {
+			for (int x = 0; x < span.x; ++x) {
+				occupied.insert(CellPacking(c + glm::ivec2(x, y)));
+			}
+		}
+	}
+
+	std::vector<bool> result(positions.size(), true);
+
+	for (int i = 0; i < (int)positions.size(); ++i) {
+		for (int y = 0; y < span.y && result[i]; ++y) {
+			for (int x = 0; x < span.x; ++x) {
+				if (occupied.contains(CellPacking(positions[i] + glm::ivec2(x, y)))) {
+					result[i] = false;
+					break;
+				}
+			}
+		}
+	}
+
+	return result;
+}
+
+void Document::PlaceMany(int layer, const std::vector<glm::ivec2>& positions)
+{
+	if (layer < 0 || layer >= (int)map.layers.size()) return;
+
+	Layer& l = map.layers[layer];
+
+	std::vector<bool> can = CanPlaceMany(l, positions);
+
+	for (int i = 0; i < (int)positions.size(); ++i) {
+		if (!can[i]) continue;
+
+		l.cells.push_back(positions[i]);
+
+		dirty = true;
+		editChanged = true;
+	}
+}
+
 void Document::Move(int layer, const std::vector<int>& indices, glm::ivec2 offset)
 {
 	if (layer < 0 || layer >= map.layers.size()) return;
