@@ -295,27 +295,46 @@ void Document::Move(int layer, const std::vector<int>& indices, glm::ivec2 offse
 	}
 }
 
-bool Document::OverlapOthers(int layer, glm::ivec2 pos, const std::vector<int>& ignore) const
+std::vector<bool> Document::OverlapOthersMany(int layer, const std::vector<glm::ivec2>& positions, const std::vector<int>& ignore) const
 {
-	if (layer < 0 || layer >= map.layers.size()) return false;
+	std::vector<bool> res(positions.size(), false);
+
+	if (layer < 0 || layer >= map.layers.size()) return res;
 
 	const Layer& l = map.layers[layer];
-
 	glm::ivec2 span = ResolveFootprint(l, catalog, map.grid);
 
-	for (int i = 0; i < (int)l.cells.size(); ++i) {
+	std::vector<bool> ignores(l.cells.size(), false);
 
-		bool ig = std::find(ignore.begin(), ignore.end(), i) != ignore.end();
-
-		if (ig) continue;
-
-		auto c = l.cells[i];
-		bool overlap = pos.x < c.x + span.x && c.x < pos.x + span.x
-			&& pos.y < c.y + span.y && c.y < pos.y + span.y;
-		if (overlap) return true;
+	for (int n : ignore) {
+		if (n >= 0 && n < (int)ignores.size()) ignores[n] = true;
 	}
 
-	return false;
+	std::unordered_set<uint64_t> occupied;
+
+
+	for (int i = 0; i < (int)l.cells.size(); ++i) {
+		if (ignores[i]) continue;
+
+		for (int y = 0; y < span.y; ++y) {
+			for (int x = 0; x < span.x; ++x) {
+				occupied.insert(CellPacking(l.cells[i] + glm::ivec2(x, y)));
+			}
+		}
+	}
+
+	for (int i = 0; i < (int)positions.size(); ++i) {
+		for (int y = 0; y < span.y && !res[i]; ++y) {
+			for (int x = 0; x < span.x; ++x) {
+				if (occupied.contains(CellPacking(positions[i] + glm::ivec2(x, y)))) {
+					res[i] = true;
+					break;
+				}
+			}
+		}
+	}
+
+	return res;
 }
 
 void Document::Save()

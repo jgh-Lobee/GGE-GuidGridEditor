@@ -67,11 +67,12 @@ struct MovingTool {
 				glm::ivec2 pos = l.cells[n] + offset;
 
 				mp.nextPos.push_back(pos);
-				mp.overlapped.push_back(doc.OverlapOthers(layer, pos, idx));
 			}
 
+			mp.overlapped = doc.OverlapOthersMany(layer, mp.nextPos, idx);
+
 			mps.push_back(mp);
-		}
+		}	
 
 		return mps;
 	}

@@ -30,7 +30,7 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 
 
 ## 설치
-1. [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases)에서 GGE-0.2.0-win64.zip 을 받아 압축을 풀어줍니다.
+1. [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases)에서 GGE-0.2.1-win64.zip 을 받아 압축을 풀어줍니다.
 
 2. GGE.exe 를 실행합니다.
 
@@ -192,7 +192,7 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 - Sprite가 아닌 텍스처는 팔레트에서 회색으로 표시되며 배치할 수 없습니다.
 - 카탈로그는 자동으로 갱신되지 않으므로 Unity에서 다시 내보낸 후 수동으로 갱신해야 합니다.
 - Pivot은 칠한 칸 전체 범위 기준으로, 범위가 바뀌면 프리팹 원점도 바뀔 수 있습니다.
-- 0.2.0은 Windows용 실행 파일만 제공하며, Windows 10 / 11 에서만 테스트되었습니다.
+- 0.2.1은 Windows용 실행 파일만 제공하며, Windows 10 / 11 에서만 테스트되었습니다.
 
 ## 주의 사항
 - **GridMapCache/thumbs 폴더 내부 이미지는 Unity가 만든 미리보기 이미지로, 원본은 아니지만 해당 에셋의 모습을 그대로 나타냅니다. GridMapCache 폴더는 언제든 다시 만들 수 있으므로 공유해야 하는 경우 프로젝트의 .gitignore 에 /GridMapCache/ 를 추가하는 식으로 해당 폴더는 제외하는 것을 권장합니다.**

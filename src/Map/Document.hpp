@@ -63,7 +63,8 @@ struct Document {
 	void PlaceMany(int layer, const std::vector<glm::ivec2>& positions);
 
 	void Move(int layer, const std::vector<int>& indices, glm::ivec2 offset);
-	bool OverlapOthers(int layer, glm::ivec2 pos, const std::vector<int>& ignore) const;
+
+	std::vector<bool> OverlapOthersMany(int layer, const std::vector<glm::ivec2>& positions, const std::vector<int>& ignore) const;
 
 	void Save();
 	void SaveAs(const std::filesystem::path& p);

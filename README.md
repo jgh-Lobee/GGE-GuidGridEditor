@@ -30,7 +30,7 @@ Unity  import .gridmap                       -> *_Generated/*_Tiles.prefab, *_Ob
 
 
 ## Installation
-1. Download GGE-0.2.0-win64.zip from [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases) and extract it.
+1. Download GGE-0.2.1-win64.zip from [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases) and extract it.
 
 2. Run GGE.exe.
 
@@ -190,7 +190,7 @@ Dragging a layer to the top
 - Textures that are not Sprites are shown in gray in the Palette and cannot be placed.
 - The catalog does not update automatically. Export it again in Unity and reload it in GGE.
 - Pivot is based on the area of all painted cells, so the prefab origin can change when that area changes.
-- Version 0.2.0 provides a Windows executable only and has been tested only on Windows 10 / 11.
+- Version 0.2.1 provides a Windows executable only and has been tested only on Windows 10 / 11.
 
 ## Caution
 - **The images in GridMapCache/thumbs are previews made by Unity. They are not the original files, but they show what your assets look like. GridMapCache can be regenerated at any time, so we recommend excluding it when sharing your project, for example by adding /GridMapCache/ to your .gitignore.**

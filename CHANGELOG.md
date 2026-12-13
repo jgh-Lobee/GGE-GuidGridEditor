@@ -1,5 +1,12 @@
 # Change Log
 
+## [0.2.1] - 2026-12-13
+
+### Fixed
+- Fixed an issue where it causes extreme frame rate drop when you drag hundreds of cells in Moving Tool.
+
+[0.2.1](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases/tag/v0.2.1)
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
