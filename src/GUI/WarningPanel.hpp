@@ -18,7 +18,7 @@ struct WarningPanel {
 		if (!open) return;
 
 		glm::vec2 pv = doc.map.pivot;
-		bool pivotWarning = !(pv.x >= 0 && pv.x <= 1 && pv.y >= 0 && pv.y <= 1);
+		bool pivotWarning = doc.map.pivotMode == PivotMode::Bounds && !(pv.x >= 0 && pv.x <= 1 && pv.y >= 0 && pv.y <= 1);
 
 		int total = (int)(doc.warnings.size() + doc.layerWarnings.size() + doc.overlapWarnings.size()) + (pivotWarning ? 1 : 0) + (doc.overlapCheckSkipped ? 1 : 0);
 

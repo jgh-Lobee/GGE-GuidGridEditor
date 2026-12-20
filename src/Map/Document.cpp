@@ -153,10 +153,58 @@ void Document::ApplyGridParam(const GridParams& params)
 	params.WriteTo(source);
 	map.grid = params.ToGrid();
 	map.pivot = { (float)params.pivot[0], (float)params.pivot[1] };
+	map.pivotMode = params.originPivot ? PivotMode::Origin : PivotMode::Bounds;
+	map.originCell = { params.originCell[0], params.originCell[1] };
 
 	dirty = true;
 	savedDepth = -1;
 	CheckOverlaps();
+}
+
+std::optional<glm::vec2> Document::BoundsPivotCell() const
+{
+	auto bounds = GetCellBounds();
+	if (!bounds) return std::nullopt;
+
+	glm::vec2 t = glm::clamp(map.pivot, glm::vec2(0.f), glm::vec2(1.f));
+
+	return glm::mix(bounds->min, bounds->max, t) / map.grid.Stride();
+}
+
+std::optional<CellBounds> Document::GetCellBounds() const
+{
+	bool hasCell = false;
+	glm::ivec2 min{ 0 };
+	glm::ivec2 max{ 0 };
+
+	for (const Layer& l : map.layers) {
+		glm::ivec2 span = ResolveFootprint(l, catalog, map.grid);
+
+		for (glm::ivec2 c : l.cells) {
+			glm::ivec2 far = c + span - 1;
+
+			if (!hasCell) {
+				min = c;
+				max = far;
+				hasCell = true;
+
+				continue;
+			}
+
+			min = glm::min(min, c);
+			max = glm::max(max, far);
+		}
+	}
+
+	if (!hasCell) return std::nullopt;
+
+	glm::vec2 stride = map.grid.Stride();
+
+	CellBounds bounds;
+	bounds.min = glm::vec2(min) * stride;
+	bounds.max = glm::vec2(max) * stride + glm::vec2(map.grid.cellSize);
+
+	return bounds;
 }
 
 bool Document::IsInSpanArea(glm::ivec2 c, glm::ivec2 span, glm::ivec2 pos) const {

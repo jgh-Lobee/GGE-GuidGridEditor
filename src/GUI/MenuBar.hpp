@@ -5,6 +5,7 @@
 
 #include <imgui.h>
 #include <span>
+#include <SDL3/SDL_misc.h>
 
 #include "Input/KeyMap.hpp"
 
@@ -91,6 +92,22 @@ struct MenuBar {
 
 				for (const auto& w : windows) {
 					ImGui::MenuItem(w.name, nullptr, w.open);
+				}
+
+				ImGui::EndMenu();
+			}
+
+			if (ImGui::BeginMenu("Help")) {
+				ImGui::TextDisabled("GGE " GGE_VERSION);
+
+				ImGui::Separator();
+
+				if (ImGui::MenuItem("Release")) {
+					SDL_OpenURL("https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases");
+				}
+
+				if (ImGui::MenuItem("Unity Package")) {
+					SDL_OpenURL("https://github.com/jgh-Lobee/GGE_Package");
 				}
 
 				ImGui::EndMenu();

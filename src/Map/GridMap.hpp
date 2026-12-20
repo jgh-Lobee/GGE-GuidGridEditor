@@ -8,6 +8,11 @@
 #include <vector>
 #include <cstdint>
 
+enum class PivotMode {
+	Bounds,
+	Origin
+};
+
 enum class LayerKind {
 	Tile,
 	Object
@@ -50,9 +55,11 @@ struct Layer {
 };
 
 struct GridMap {
-	int format = 1;
+	int format = 2;
 	GridSetting grid;
 	glm::vec2 pivot{ 0 };
+	PivotMode pivotMode = PivotMode::Bounds;
+	glm::ivec2 originCell{ 0 };
 	std::vector<Layer> layers;
 };
 

@@ -112,8 +112,8 @@ void from_json(const nlohmann::json& j, GridSetting& gs)
 void from_json(const nlohmann::json& j, GridMap& gm)
 {
 	j.at("format").get_to(gm.format);
-	if (gm.format != 1) {
-		throw std::runtime_error("Unsupported format: " + std::to_string(gm.format) + " (This GGE reads format 1, the file may be from a newer version)");
+	if (gm.format != 1 && gm.format != 2) {
+		throw std::runtime_error("Unsupported format: " + std::to_string(gm.format) + " (This GGE reads format 1 and 2, the file may be from a newer version)");
 	}
 
 	j.at("grid").get_to(gm.grid);
@@ -128,12 +128,37 @@ void from_json(const nlohmann::json& j, GridMap& gm)
 
 	j.at("layers").get_to(gm.layers);
 
+	std::string pm = j.value("pivotMode", std::string("bounds"));
+
+	if (pm == "bounds") {
+		gm.pivotMode = PivotMode::Bounds;
+	}
+	else if (pm == "origin") {
+		gm.pivotMode = PivotMode::Origin;
+	}
+	else {
+		throw std::runtime_error("pivotMode must be \"bounds\" or \"origin\"");
+	}
+
+	auto oc = j.value("originCell", std::vector<int>());
+
+	if (oc.size() == 2) {
+		gm.originCell = { oc[0], oc[1] };
+	}
+	else if (!oc.empty()) {
+		throw std::runtime_error("originCell must be [x, y]");
+	}
+
 }
 
 void GridMapIO::SaveGridMap(const std::filesystem::path& path, const GridMap& map, const nlohmann::ordered_json& source)
 {
 	nlohmann::ordered_json out = source;
 	nlohmann::ordered_json layers = nlohmann::ordered_json::array();
+
+	out["format"] = 2;
+	out["pivotMode"] = map.pivotMode == PivotMode::Origin ? "origin" : "bounds";
+	out["originCell"] = { map.originCell.x, map.originCell.y };
 
 	for (const Layer& l : map.layers) {
 		nlohmann::ordered_json o;
@@ -170,7 +195,7 @@ nlohmann::ordered_json GridMapIO::NewSource(const GridParams& params)
 {
 	nlohmann::ordered_json j;
 
-	j["format"] = 1;
+	j["format"] = 2;
 	params.WriteTo(j);
 	j["layers"] = nlohmann::ordered_json::array();
 

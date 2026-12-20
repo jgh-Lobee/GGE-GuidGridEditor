@@ -34,6 +34,7 @@
 #include "GUI/ToolPanel.hpp"
 #include "GUI/MapSettingsDialog.hpp"
 #include "GUI/ConsolePanel.hpp"
+#include "GUI/NavigatorPanel.hpp"
 
 #include "Map/Document.hpp"
 #include "Map/Catalog.hpp"
@@ -176,6 +177,8 @@ int main(int, char**) {
 		std::unique_ptr<TextureCache> texture = std::make_unique<TextureCache>();
 		std::unique_ptr<ImGuiLayer> imgui = std::make_unique<ImGuiLayer>(window->GetSDLWindow(), window->GetSDLGLContext());
 
+		NavigatorPanel navigatorPanel;
+
 		bool hasDocument = false;
 
 		bool running = true;
@@ -188,6 +191,7 @@ int main(int, char**) {
 			{ "Info", &infoPanel.open },
 			{ "Layers", &layerPanel.open },
 			{ "Palette", &palettePanel.open },
+			{ "Navigator", &navigatorPanel.open },
 			{ "Warnings", &warningPanel.open },
 			{ "Console", &consolePanel.open },
 		};
@@ -513,7 +517,7 @@ int main(int, char**) {
 			}
 
 			if (Has(Command::MapSettings) && hasDocument) {
-				mapSettingsDialog.Open(doc.source);
+				mapSettingsDialog.Open(doc.source, doc.map.pivotMode == PivotMode::Bounds ? doc.BoundsPivotCell() : std::nullopt);
 			}
 
 			if (auto p = mapSettingsDialog.Applied()) {
@@ -540,6 +544,8 @@ int main(int, char**) {
 #pragma endregion Update
 
 #pragma region Render
+
+			navigatorPanel.Render(doc, *cell, *texture, editor.showThumbnails);
 
 			glViewport(0, 0, width, height);
 			glClearColor(0.15f, 0.15f, 0.15f, 1.f);
@@ -607,6 +613,7 @@ int main(int, char**) {
 
 			palettePanel.Draw(doc.catalog, doc.map, editor, *texture);
 			warningPanel.Draw(doc, camera, editor);
+			navigatorPanel.Draw(camera, width, height);
 			newDialog.Draw();
 			mapSettingsDialog.Draw();
 			consolePanel.Draw(log);

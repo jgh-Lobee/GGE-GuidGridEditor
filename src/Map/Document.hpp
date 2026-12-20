@@ -9,6 +9,7 @@
 
 #include <filesystem>
 #include <vector>
+#include <optional>
 #include <glm/glm.hpp>
 #include <nlohmann/json.hpp>
 
@@ -17,6 +18,11 @@ struct OverlapWarning {
 	std::optional<glm::ivec2> cell;
 	int layer_1, layer_2;
 };	
+
+struct CellBounds {
+	glm::vec2 min;
+	glm::vec2 max;
+};
 
 struct Document {
 	static constexpr int MAX_EDIT_STACK_COUNT = 100;
@@ -53,6 +59,8 @@ struct Document {
 	void CheckLayerAssets();
 
 	void ApplyGridParam(const GridParams& params);
+	std::optional<glm::vec2> BoundsPivotCell() const;
+	std::optional<CellBounds> GetCellBounds() const;
 
 	bool IsInSpanArea(glm::ivec2 c, glm::ivec2 span, glm::ivec2 pos) const;
 	bool Place (int layer, glm::ivec2 pos);

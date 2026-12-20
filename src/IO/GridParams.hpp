@@ -14,6 +14,9 @@ struct GridParams {
 	std::array<double, 3> cellGap = { 0, 0, 0 };
 	std::array<double, 2> pivot = { 0, 0  };
 
+	bool originPivot = false;
+	std::array<int, 2> originCell = { 0, 0 };
+
 	// defending for reading from json. if it's not valid, for example, not a number, or not a arry, or not enough size, it will not be read and keep the default value
 	template<size_t N>
 	static void ReadArray(const nlohmann::ordered_json& src, const std::string& key, std::array<double, N>& out) {
@@ -40,6 +43,17 @@ struct GridParams {
 
 		ReadArray(currentSource, "pivot", p.pivot);
 
+		auto pm = currentSource.find("pivotMode");
+
+		if (pm != currentSource.end() && pm->is_string() && *pm == "origin") {
+			p.originPivot = true;
+		}
+
+		std::array<double, 2> oc = { 0, 0 };
+
+		ReadArray(currentSource, "originCell", oc);
+		p.originCell = { (int)oc[0], (int)oc[1] };
+
 		return p;
 	}
 
@@ -47,6 +61,8 @@ struct GridParams {
 		currentSource["grid"]["cellSize"] = { cellSize[0], cellSize[1], cellSize[2] };
 		currentSource["grid"]["cellGap"] = { cellGap[0], cellGap[1], cellGap[2] };
 		currentSource["pivot"] = { pivot[0], pivot[1] };
+		currentSource["pivotMode"] = originPivot ? "origin" : "bounds";
+		currentSource["originCell"] = { originCell[0], originCell[1] };
 	}
 
 	GridSetting ToGrid() const {
@@ -57,7 +73,7 @@ struct GridParams {
 	}
 
 	bool IsValid() const {
-		return IsCellSizeValid() && IsCellGapValid() && IsPivotValid();
+		return IsCellSizeValid() && IsCellGapValid() && (originPivot || IsPivotValid());
 	}
 
 	bool IsCellSizeValid() const {
@@ -75,7 +91,22 @@ struct GridParams {
 	void DrawFields() {
 		ImGui::InputScalarN("Cell Size", ImGuiDataType_Double, cellSize.data(), 2, nullptr, nullptr, "%g");
 		ImGui::InputScalarN("Cell Gap", ImGuiDataType_Double, cellGap.data(), 2, nullptr, nullptr, "%g");
+
+		int pm = originPivot ? 1 : 0;
+
+		const char* pms[] = { "Bounds", "Grid Origin" };
+
+		if (ImGui::Combo("Pivot Mode", &pm, pms, 2)) {
+			originPivot = pm == 1;
+		}
+
+		ImGui::BeginDisabled(originPivot);
 		ImGui::InputScalarN("Pivot", ImGuiDataType_Double, pivot.data(), 2, nullptr, nullptr, "%g");
+		ImGui::EndDisabled();
+
+		ImGui::BeginDisabled(!originPivot);
+		ImGui::InputInt2("Origin Cell", originCell.data());
+		ImGui::EndDisabled();
 
 		ImVec4 red(1, 0.3f, 0.3f, 1);
 
@@ -87,7 +118,7 @@ struct GridParams {
 			ImGui::TextColored(red, "Cell Gap must be 0 or bigger");
 		}
 
-		if (!IsPivotValid()) {
+		if (!originPivot && !IsPivotValid()) {
 			ImGui::TextColored(red, "Pivot must be between 0 and 1");
 		}
 	}
