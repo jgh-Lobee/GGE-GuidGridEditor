@@ -1,5 +1,10 @@
 # Change Log
 
+## [Unreleased]
+
+### Added
+- Added a `linux` Cmake preset for building from source on Linux.
+
 ## [0.3.0] - 2026-12-20
 
 ### Added

@@ -16,6 +16,7 @@ When Unity imports the file, it finds the same assets and builds prefabs laid ou
 
 ## Requirements
 - Windows 10 / 11 (x64)
+- Linux (x64) (tested on Ubuntu 26.04)
 - A graphics driver that supports OpenGL 3.3
 - Unity 6000.3 or later + GridMap for GGE package 0.2.0
 
@@ -28,13 +29,33 @@ GGE    Edit the map using the catalog        -> Save Assets/.../*.gridmap(cells 
 Unity  import .gridmap                       -> *_Generated/*_Tiles.prefab, *_Objects.prefab
 ```
 
-
 ## Installation
+
+- The [Unity package](https://github.com/jgh-Lobee/GGE_Package) must be installed separately in your Unity project.
+
+### Windows
+
 1. Download GGE-0.3.0-win64.zip from [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases) and extract it.
 
 2. Run GGE.exe.
 
-- Install the Unity package separately in your Unity project.
+
+### Linux
+- Building from source is required.
+
+- **Requirements**
+    - C++20 compiler, CMake 3.25+, Ninja, Git, pkg-config
+    - [vcpkg](https://github.com/microsoft/vcpkg) with `VCPKG_ROOT` set
+    - Autotools (autoconf, autoconf-archive, automake, libtool), Python 3 with venv
+    - Development packages: X11, Xext, Xft, Wayland, xkbcommon, EGL, IBus
+    - Noto Sans CJK or Nanum Gothic font (to display Korean text)
+
+- **Build (adjust to your environment as needed)**
+    ```
+    cmake --preset linux
+    cmake --build --preset linux-release
+    ./build/linux/Release/GGE
+    ```
 
 ## Getting Started
 1. Open the [Unity package](https://github.com/jgh-Lobee/GGE_Package) page and follow its installation guide to install the package.

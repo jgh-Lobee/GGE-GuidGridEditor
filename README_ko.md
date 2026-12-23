@@ -16,6 +16,7 @@ Unity에서 프로젝트의 스프라이트와 프리팹 목록을 내보낸 뒤
 
 ## 요구 사항
 - Windows 10 / 11 (x64)
+- Linux (x64) (Ubuntu 26.04 에서 확인)
 - OpenGL 3.3 을 지원하는 그래픽 드라이버
 - Unity 6000.3 이상 + GridMap for GGE 패키지 0.2.0
 
@@ -30,11 +31,32 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 
 
 ## 설치
+
+- Unity 프로젝트 안에서 [Unity 패키지](https://github.com/jgh-Lobee/GGE_Package)를 별도로 설치해야 합니다.
+
+### Windows
+
 1. [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases)에서 GGE-0.3.0-win64.zip 을 받아 압축을 풀어줍니다.
 
 2. GGE.exe 를 실행합니다.
 
-- Unity 프로젝트 안에서 패키지를 별도로 설치합니다.
+
+### Linux
+- 소스 빌드로 설치합니다.
+
+- **요구 사항**
+    - C++20 컴파일러, CMake 3.25 이상, Ninja, Git, pkg-config
+    - [vcpkg](https://github.com/microsoft/vcpkg) (`VCPKG_ROOT` 환경 변수 설정)
+    - Autotools (autoconf, autoconf-archive, automake, libtool), Python 3 (venv 포함)
+    - 개발 패키지: X11, Xext, Xft, Wayland, xkbcommon, EGL, IBus
+    - Noto Sans CJK 또는 나눔 고딕 (한글 표시용)
+
+- **빌드 (각자의 사항에 맞춰 수정해 사용할 수 있습니다)**
+    ```
+    cmake --preset linux
+    cmake --build --preset linux-release
+    ./build/linux/Release/GGE
+    ```
 
 ## 사용 방법
 1. [Unity 패키지](https://github.com/jgh-Lobee/GGE_Package) 링크에 들어간 후 안내에 따라 패키지를 설치합니다.
