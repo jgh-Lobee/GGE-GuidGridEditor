@@ -35,7 +35,7 @@ Unity  import .gridmap                       -> *_Generated/*_Tiles.prefab, *_Ob
 
 ### Windows
 
-1. Download GGE-0.3.0-win64.zip from [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases) and extract it.
+1. Download GGE-0.3.1-win64.zip from [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases) and extract it.
 
 2. Run GGE.exe.
 
@@ -247,8 +247,7 @@ Rectangle Tool (or Shift+Drag, Ctrl+Shift+Drag in Draw or Erase mode)
 - The catalog does not update automatically. Export it again in Unity and reload it in GGE.
 - In Bounds mode, the prefab origin can change when the area of painted cells changes. Use Grid Origin to keep it fixed. [Details in Getting Started 3.](#getting-started)
 - Grid Origin needs the Unity package 0.2.0 or later. Older packages always use Bounds.
-- Maps saved in GGE 0.3.0 cannot be opened in GGE 0.2.1 or earlier.
-- Version 0.3.0 provides a Windows executable only and has been tested only on Windows 10 / 11.
+- Maps saved in GGE 0.3.0 or later cannot be opened in GGE 0.2.1 or earlier.
 
 ## Caution
 - **The images in GridMapCache/thumbs are previews made by Unity. They are not the original files, but they show what your assets look like. GridMapCache can be regenerated at any time, so we recommend excluding it when sharing your project, for example by adding /GridMapCache/ to your .gitignore.**

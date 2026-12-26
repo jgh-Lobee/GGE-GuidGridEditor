@@ -157,8 +157,6 @@ void GridMapIO::SaveGridMap(const std::filesystem::path& path, const GridMap& ma
 	nlohmann::ordered_json layers = nlohmann::ordered_json::array();
 
 	out["format"] = 2;
-	out["pivotMode"] = map.pivotMode == PivotMode::Origin ? "origin" : "bounds";
-	out["originCell"] = { map.originCell.x, map.originCell.y };
 
 	for (const Layer& l : map.layers) {
 		nlohmann::ordered_json o;

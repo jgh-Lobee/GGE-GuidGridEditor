@@ -36,7 +36,7 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 
 ### Windows
 
-1. [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases)에서 GGE-0.3.0-win64.zip 을 받아 압축을 풀어줍니다.
+1. [Release](https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases)에서 GGE-0.3.1-win64.zip 을 받아 압축을 풀어줍니다.
 
 2. GGE.exe 를 실행합니다.
 
@@ -249,8 +249,7 @@ Unity  .gridmap 가져오기             -> *_Generated/*_Tiles.prefab, *_Object
 - 카탈로그는 자동으로 갱신되지 않으므로 Unity에서 다시 내보낸 후 수동으로 갱신해야 합니다.
 - Bounds 모드에서는 칠한 영역의 크기가 달라지면 프리팹의 기준점도 달라져 몇 칸 이동해 보일 수 있습니다. 이를 방지하기 위해 Grid Origin을 사용합니다. 자세한 내용은 [사용 방법 3.](#사용-방법) 에서 확인 가능합니다.
 - Grid Origin은 패키지 버전 0.2.0 이상에서만 사용 가능합니다. 이전 버전의 패키지는 모두 Bounds를 사용합니다.
-- GGE 0.3.0에서 저장된 맵은 GGE 0.2.1 이하에서는 열 수 없습니다.
-- 0.3.0은 Windows용 실행 파일만 제공하며, Windows 10 / 11 에서만 테스트되었습니다.
+- GGE 0.3.0 이상에서 저장된 맵은 GGE 0.2.1 이하에서는 열 수 없습니다.
 
 ## 주의 사항
 - **GridMapCache/thumbs 폴더 내부 이미지는 Unity가 만든 미리보기 이미지로, 원본은 아니지만 해당 에셋의 모습을 그대로 보여줍니다. GridMapCache 폴더는 언제든 다시 만들 수 있으므로 공유해야 하는 경우 프로젝트의 .gitignore 에 /GridMapCache/ 를 추가하는 식으로 해당 폴더는 제외하는 것을 권장합니다.**

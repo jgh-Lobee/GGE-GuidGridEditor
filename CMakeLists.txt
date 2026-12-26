@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(GuidGridEditor
-    VERSION 0.3.0
+    VERSION 0.3.1
     DESCRIPTION "GGE: external grid editor for Unity 2D"
     LANGUAGES CXX)
 

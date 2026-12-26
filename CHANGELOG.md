@@ -1,9 +1,16 @@
 # Change Log
 
-## [Unreleased]
+## [0.3.1] - 2026-12-26
 
-### Added
-- Added a `linux` Cmake preset for building from source on Linux.
+### Fixed
+- Fixed an issue where new maps were always saved in Bounds mode, even when Grid Origin was selected.
+
+### Source only
+- Added a `linux` CMake preset for building from source on Linux.
+
+[0.3.1]: https://github.com/jgh-Lobee/GGE-GuidGridEditor/releases/tag/v0.3.1
+
+
 
 ## [0.3.0] - 2026-12-20
 
